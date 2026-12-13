@@ -1,9 +1,0 @@
-{{- $src := .Get 0 | relURL -}}
-<figure class="doc-image">
-  <a href="{{ $src }}">
-    <img src="{{ $src }}" alt="{{ .Get 1 }}" width="{{ .Get 2 }}" height="{{ .Get 3 }}" loading="lazy" decoding="async">
-  </a>
-  {{ with .Inner | strings.TrimSpace }}
-    <figcaption>{{ $.Page.RenderString . }}</figcaption>
-  {{ end }}
-</figure>

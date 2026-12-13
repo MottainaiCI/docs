@@ -1,5 +1,0 @@
-{{ with .entry.Page }}
-  <li><a href="{{ .RelPermalink }}"{{ if eq $.page.Path .Path }} aria-current="page"{{ end }}>{{ $.entry.Name }}</a></li>
-{{ else }}
-  {{ errorf "Navigation entry %q does not resolve to a page" .entry.PageRef }}
-{{ end }}
