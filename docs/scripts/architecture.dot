@@ -1,0 +1,46 @@
+// Regenerate from the repository root with:
+// neato -n -Tsvg scripts/architecture.dot -o static/images/architecture.svg
+digraph Mottainai {
+  graph [bgcolor="#181a1e", pad="0.32", splines=line, fontname="sans-serif", fontcolor="#edf0f2"];
+  node [shape=box, style="rounded,filled", fillcolor="#22252a",
+        color="#59656b", fontname="sans-serif", fontsize=13,
+        fontcolor="#edf0f2", margin="0.18,0.12"];
+  edge [color="#a5ca91", arrowsize=0.75, penwidth=1.35];
+
+  dashboard [pos="130,390!", label="Browser\nDashboard proxy"];
+  terminal [pos="385,390!", label="CLI / TUI"];
+  forge [pos="620,390!", label="GitHub / GitLab\nGitea / Forgejo"];
+  api [pos="385,240!", label="Mottainai Server\nREST API /api/v1\nWebhooks and file delivery", fillcolor="#2d392c",
+       color="#8dbb75", penwidth=2, fontsize=15];
+  scheduler [pos="60,240!", label="Scheduler"];
+  agent [pos="695,240!", label="Execution agent", fillcolor="#2d392c", color="#8dbb75"];
+  metadata [pos="105,90!", label="MongoDB / ArangoDB\nRuns, queues and audit events"];
+  storage [pos="360,90!", label="Directories / S3\nDefault and namespace backends"];
+  runtime [pos="595,90!", label="Container runtimes\nDocker / LXD 6 / Incus"];
+  ssh [pos="805,90!", label="SSH execution host\nRemote workspace"];
+  external [pos="940,240!", label="External CI\nGitLab / Argo"];
+
+  dashboard -> api;
+  terminal -> api;
+  forge -> api;
+  scheduler -> api;
+  agent -> api;
+  api -> metadata;
+  api -> storage;
+  agent -> runtime;
+  agent -> ssh;
+  agent -> external;
+
+  // Keep the link labels clear of the arrows at the fixed layout positions.
+  node [shape=plaintext, style="", margin=0, fontsize=11, fontcolor="#c5cdd1"];
+  dashboard_link [pos="205,320!", label="HTTP(S)\nAPI and file proxy"];
+  terminal_link [pos="333,329!", label="HTTP(S)\nSubmit and inspect"];
+  forge_link [pos="479,337!", label="HTTPS POST\nRepository events"];
+  scheduler_link [pos="220,218!", label="HTTP(S)\nPoll queues and assign"];
+  agent_link [pos="555,218!", label="HTTP(S)\nPoll work and report results"];
+  metadata_link [pos="194,168!", label="Persist state"];
+  storage_link [pos="319,154!", label="Read and write files"];
+  runtime_link [pos="599,160!", label="Container API"];
+  ssh_link [pos="804,161!", label="SSH / SFTP"];
+  external_link [pos="818,260!", label="HTTP(S) API\nTrigger and poll"];
+}

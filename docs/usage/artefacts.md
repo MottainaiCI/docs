@@ -1,75 +1,30 @@
-# Artefacts
+---
+title: "Artefacts"
+---
 
-In Mottainai, tasks can optionally produce *Artefacts* that you can later reference and tag into specific [namespaces](namespace.md) ( or here referred also as bucket ).
-
-In a task definition, you can specify to tag automatically on success into a namespace by setting *tag_namespace*:
+A task can produce files in its artefact directory. In the console, open the task and look under **Artefacts** to download a file or a compressed archive.
 
 ```yaml
-# Create an empty file as artefact
-
-script:
-- touch artefacts/hello.txt
-
-tag_namespace: 'my-bucket-name'
-```
-
-You can also map the artefact folder to a custom one, by defining *artefact_path*.
-
-```
+name: Package release
+project_id: acme/web
+type: docker
+image: alpine:3.21
 artefact_path: out
-```
-
-And use it like this in our script definition:
-
-```yaml
+tag_namespace: releases
+publish_mode: append
 script:
-- touch out/hello.txt
-
-artefact_path: out
-tag_namespace: 'my-bucket-name'
+  - mkdir -p out
+  - echo hello > out/hello.txt
 ```
 
-## Append file to the bucket
+Here, `out/` replaces the default `artefacts/` directory. Create the `releases` namespace in the project before running the task. Publishing on success requires write access to that namespace. `append` preserves destination files that are absent from this run. The default `tag` makes the destination match the task output.
 
-By 'tagging' a namespace automatically with the task, we are replacing the bucket content with the task artefacts, but this is not always the case.
+Use `namespace` to download published files or `root_task` to download artefacts from a previous task directly. Both are available in the task editor's **Resources** step. Downloads require access to the namespace or source task. Use [File transfers](transfers.md) to select or rename the files.
 
-We can define the way we publish artefacts to the bucket specifying *publish_mode* in the task definition, e.g. to append file to the bucket just set it to *append*:
-
-```yaml
-# Specify artefacts publishing mode on namespaces. by default it replace namespace content during tag.
-# - append: Do not replace namespace content, append artefacts to existing ones
-publish_mode: "append"
+```bash
+mottainai-cli task download TASK_ID ./out
+mottainai-cli namespace --org acme --project web tag releases TASK_ID
+mottainai-cli namespace --org acme --project web append releases TASK_ID
 ```
 
-## Get data from a bucket
-
-To retrieve data during our task execution instead, specify *namespace* in the task definition:
-
-```yaml
-script:
-- ls artefacts/hello.*
-namespace: 'some-bucket'
-```
-
-In this way, we can retrieve the same data belonging to the bucket, allowing to pass-by the content between different tasks, even from different task types.
-
-## Manually tag artefacts
-
-Using the [CLI](cli.md) it's possible to tag tasks artefacts into new namespaces and also merging and replacing their content.
-
-Use the task id which you want to use as a source for the namespace content, e.g.
-
-    mottainai-cli namespace tag some-bucket --from 123456
-
-Will tag the artefacts produced by *123456* into the *some-bucket* namespace.
-
-## Append task artefacts to a namespace
-
-In the same way as tagging, it's possible to append tasks artefacts into existing namespaces.
-
-Use the task id which you want to use as a source for the namespace content, e.g.
-
-
-    mottainai-cli namespace append some-bucket --from 123456
-
-Will append the artefacts produced by *123456* into the *some-bucket* namespace.
+Task files are served under `/artefact/<org>/<project>/users/<owner>/<task-id>/`. The build log is stored under the same key as `build_<task-id>.log` in the server's artefact directory, including when S3 holds the uploaded artefacts.

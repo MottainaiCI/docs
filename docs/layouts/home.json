@@ -1,0 +1,7 @@
+{{- $pages := slice -}}
+{{- range .Site.Pages -}}
+  {{- if .File -}}
+    {{- $pages = $pages | append (dict "title" .Title "url" .RelPermalink "body" (.Plain | htmlUnescape | plainify | replaceRE "\\s+" " ")) -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages | jsonify -}}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if not .IsHome }}{{ .Title }} · {{ end }}{{ .Site.Title }}</title>
+  <meta name="description" content="{{ .Description | default .Site.Params.description }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  <link rel="icon" href="{{ "images/logo.png" | relURL }}" type="image/png">
+  <script>
+    document.documentElement.dataset.js = "";
+    let theme = "dark";
+    try { if (localStorage.getItem("mottainai-docs-theme") === "light") theme = "light"; } catch {}
+    document.documentElement.dataset.theme = theme;
+  </script>
+  <link rel="stylesheet" href="{{ "stylesheets/console.css" | relURL }}">
+  <script src="{{ "scripts/console.js" | relURL }}" defer></script>
+  {{ if .IsHome }}<script src="{{ "scripts/pipeline.js" | relURL }}" defer></script>{{ end }}
+</head>
+<body{{ if .IsHome }} class="landing"{{ end }}>
+  <div class="particle-field page-particles" aria-hidden="true"></div>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="particle-field" aria-hidden="true"></div>
+    <div class="topbar">
+      {{ if not .IsHome }}<button type="button" class="header-button menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>{{ end }}
+      <a class="brand" href="{{ .Site.Home.RelPermalink }}">
+        <img class="brand-icon" src="{{ "images/logo.png" | relURL }}" width="36" height="36" alt="">
+        Mottainai CI
+      </a>
+      <div class="header-actions">
+        <a class="top-link" href="{{ relref . "/documentation" }}"{{ if eq .Path "/documentation" }} aria-current="page"{{ end }}>Documentation</a>
+        <a class="top-link" href="{{ relref . "/donations" }}"{{ if eq .Path "/donations" }} aria-current="page"{{ end }}>Donations</a>
+        <button type="button" id="search-open" class="header-button">Search</button>
+        <button type="button" id="theme-toggle" class="header-button" aria-pressed="false">Dark theme</button>
+        <a class="repository" href="{{ .Site.Params.repository }}">GitHub</a>
+      </div>
+    </div>
+  </header>
+  <div class="{{ if .IsHome }}landing-layout{{ else }}docs-layout{{ end }}">
+    {{ if not .IsHome }}
+    <nav id="site-nav" class="sidebar" aria-label="Documentation">
+      <div class="particle-field" aria-hidden="true"></div>
+      <div class="sidebar-scroll">
+        {{ partial "navigation.html" . }}
+      </div>
+    </nav>
+    {{ end }}
+    <main id="content" class="content">
+      {{ block "main" . }}{{ end }}
+    </main>
+    {{ if and (not .IsHome) .Fragments.Identifiers }}
+      <aside class="toc" aria-label="On this page">
+        <div class="particle-field" aria-hidden="true"></div>
+        <div class="sidebar-scroll">
+          <p>On this page</p>
+          {{ .TableOfContents }}
+        </div>
+      </aside>
+    {{ end }}
+  </div>
+  <footer class="site-footer">
+    <div class="particle-field" aria-hidden="true"></div>
+    <a href="{{ .Site.Params.repository }}">MottainaiCI/docs</a>
+    <a href="{{ relref . "/donations" }}">Support the project</a>
+    <a href="#top">Back to top</a>
+  </footer>
+  <dialog id="search" aria-labelledby="search-title" data-index="{{ "index.json" | relURL }}">
+    <div class="search-header">
+      <h2 id="search-title">Search the docs</h2>
+      <form method="dialog"><button class="control">Close</button></form>
+    </div>
+    <label for="search-query" class="sr-only">Search query</label>
+    <input id="search-query" type="search" placeholder="Search pages" autocomplete="off" autofocus>
+    <p id="search-status" role="status"></p>
+    <ul id="search-results"></ul>
+  </dialog>
+</body>
+</html>

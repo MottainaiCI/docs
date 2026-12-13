@@ -1,318 +1,47 @@
-# Command Line Interface
+---
+title: "CLI and TUI"
+---
 
-You can use the command line interface to create, track and manage your cluster.
+Use `mottainai-cli` from the server build. Point it at the server base URL, including any application prefix. Create a token from **API tokens** in the [console](accounts.md#user-api-tokens).
 
-```
-Mottainai CLI
-Copyright (c) 2017-2018 Mottainai
-
-Command line interface for Mottainai clusters
-
-Usage:
-   [flags]
-   [command]
-
-Examples:
-$> mottainai-cli -m http://127.0.0.1:8080 task create --json task.json
-
-$> mottainai-cli -m http://127.0.0.1:8080 namespace list
-
-
-Available Commands:
-  help        Help about any command
-  namespace   Manage namespaces
-  node        Manage nodes
-  pipeline    Manage Pipeline of Task
-  plan        Manage Planning of Task
-  profile     Manage CLI Profiles
-  setting     Manage Infrastructure settings
-  simulate    Simulate Agent Command
-  storage     Manage storages
-  task        Manage tasks
-  token       Manage tokens
-  user        Manage users
-
-Flags:
-  -k, --apikey string    Mottainai API key (default "fb4h3bhgv4421355")
-  -h, --help             help for this command
-  -m, --master string    MottainaiCI webUI URL (default "http://localhost:8080")
-  -p, --profile string   Use specific profile for call API.
-
-Use " [command] --help" for more information about a command.
-
-```
-## Authentication
-
-**Note:** The CLI options **--master** and **--apikey** are required for every command issued to the CLI, see [how to set CLI profiles to store credentials in your machine](cli.md#profiles) to avoid typing them each time.
-In the following commands will be omitted for sake of readability, but they are required.
-
-## Tasks
-
-```
-Manage tasks
-
-Usage:
-   task [command]
-
-Available Commands:
-  artefacts   Show artefacts of a task
-  attach      attach to a task output
-  clone       clone a task
-  create      Create a new task
-  download    Download task artefacts
-  execute     execute task
-  list        List tasks
-  log         Show log of a task
-  monitor     Monitor tasks and propagate exit status
-  remove      Remove a task
-  show        Show a task
-  start       Start a task
-  stop        Stop a task
-
-Flags:
-  -h, --help   help for task
-
-Global Flags:
-  -k, --apikey string    Mottainai API key (default "fb4h3bhgv4421355")
-  -m, --master string    MottainaiCI webUI URL (default "http://localhost:8080")
-  -p, --profile string   Use specific profile for call API.
-
-Use " task [command] --help" for more information about a command.
+```bash
+mottainai-cli profile create work https://ci.example.org "$MCI_TOKEN"
+mottainai-cli -p work project tasks acme web
 ```
 
+For a single invocation, use `--master` (`-m`) and `--apikey` (`-k`). Use `profile list` to find configured profiles and `profile remove` to delete one. Treat the profile containing the API key as a credential.
 
-### Create
+## Common operations
 
-After [defining a task](tasksandpipelines.md) inside a yaml or json file you can use the CLI to create tasks and pipelines to be executed remotely
-by the nodes belonging to your cluster.
+| Area | Command examples |
+| --- | --- |
+| Tasks | `task create --project acme/web --yaml task.yaml`, `task log TASK_ID`, `task download TASK_ID ./out` |
+| Pipelines and plans | `pipeline create --project acme/web --yaml workflow.yaml`, `plan create --project acme/web --yaml plan.yaml` |
+| Workspace | `org list`, `project show acme web`, `project pipelines acme web` |
+| Project repositories | `repository list acme web`, `repository run acme web infra --workflow prod --action plan` |
+| Launchers | `launcher list acme`, `launcher run acme "Build web"` |
+| Resources | `namespace --org acme --project web list`, `storage --org acme --project web list` |
+| Namespace backends | `org namespace-backends acme`, `namespace --org acme --project web migrate releases default` |
+| Infrastructure | `org nodes list acme`, `org nodes remotes acme --name builder1`, `org schedulers list acme`, `instance list`, `stats daily` |
+| Audit | `audit --task-id TASK_ID`, `org audit acme --action launcher.run` |
 
-    mottainai-cli task create --yaml file.yaml
+Run `mottainai-cli <command> --help` for available options. File transfers show progress in a terminal. Set `MOTTAINAI_CLI_NO_PROGRESS=1` for line-based output in CI.
 
-### Attach
+Use `--page`, `--page-size` and `--search` with `org list` or `user list`. In community mode, `org list --all` opens the community organization directory. For users, `user list --all` fetches every page of the accessible results.
 
-Once the task is created, the CLI will return an ID and instructions on how to interact with it.
-If you want to see the logs of a running task and see updates, run:
+Pass a username or ID to `org member` and `project member`. Bash completion suggests available arguments for these commands after you load it with `source <(mottainai-cli completion bash)`.
 
-    mottainai-cli task attach <taskid>
+For an existing task, use `task attach TASK_ID` to follow its output, `task monitor TASK_ID` to wait for completion and `task clone TASK_ID` to submit a copy. Use `task stop TASK_ID` or `task remove TASK_ID` when you have write access. For a templated task definition, use `task compile template.tmpl -l values.yaml -o task.yaml` before submitting it.
 
+## Monitor from a terminal
 
-### Stop
-
-To stop a running task:
-
-    mottainai-cli task stop <taskid>
-
-### Remove
-
-To remove a task, and its associated artefacts:
-
-    mottainai-cli task remove <taskid>
-
-
-### Monitor
-
-Wait for tasks to complete, and propagate error to the console :
-
-    mottainai-cli task monitor <taskid> <taskid2> <taskid3> ...
-
-### Log
-
-Get task current log:
-
-    mottainai-cli task log <taskid>
-
-### Download
-
-You can download a task artefacts with the CLI:
-
-    mottainai-cli task download <id> <destination>
-
-
-### List
-
-List all tasks:
-
-    mottainai-cli task list
-
-### Clone
-
-Generate a new task from an old one:
-
-    mottainai-cli task clone <id>
-
-## Profiles
-
-```
-Manage CLI Profiles
-
-Usage:
-   profile [command]
-
-Available Commands:
-  create      Create a new profile
-  list        List profiles
-  remove      Remove a profile
-
-Flags:
-  -h, --help   help for profile
-
-Global Flags:
-  -k, --apikey string    Mottainai API key (default "fb4h3bhgv4421355")
-  -m, --master string    MottainaiCI webUI URL (default "http://localhost:8080")
-  -p, --profile string   Use specific profile for call API.
-
-Use " profile [command] --help" for more information about a command.
+```bash
+mottainai-cli -p work tui tasks running --org acme
+mottainai-cli -p work tui --readonly --refresh 10s
 ```
 
-Profiles can be used to store permanently options that CLI uses to connect and authenticate to the Mottainai Server.
+Use `:ctx` to switch saved profiles and `:org` to switch organization. Press `0` for all organizations. Resource commands include `:tasks`, `:pipelines`, `:launchers`, `:nodes`, `:queues`, `:projects`, `:namespaces`, `:storages`, `:schedulers` and `:instances`. Open `:pulse` for execution rates, daily results and infrastructure status.
 
-To create a new profile:
+Use `/` to filter, `d` to describe a resource, `l` to follow a task log and `?` for key bindings. Read-only mode disables actions that change resources.
 
-    mottainai-cli profile create <name> <instanceurl> <apikey>
-
-Later, when you are using the cli you can specify
-
-    mottainai-cli --profile <name> commmands...
-
-See ```mottainai-cli profile --help``` for an overview.
-
-To define a default profile, you can set the environment variable ```MOTTAINAI_CLI_PROFILE``` inside your .bashrc (or equivalent), in this way you can issue command directly, for example:
-
-        mottainai-cli task attach <taskid>
-
-## Namespace
-
-```
-Manage namespaces
-
-Usage:
-   namespace [command]
-
-Available Commands:
-  clone       clone a namespace
-  create      Create a namespace
-  delete      Delete a namespace
-  download    Download namespace artefacts
-  list        List namespaces
-  show        Show artefacts belonging to namespace
-  tag         Tag a namespace
-  upload      Upload file to a namespace
-
-Flags:
-  -h, --help   help for namespace
-
-Global Flags:
-  -k, --apikey string    Mottainai API key (default "fb4h3bhgv4421355")
-  -m, --master string    MottainaiCI webUI URL (default "http://localhost:8080")
-  -p, --profile string   Use specific profile for call API.
-
-Use " namespace [command] --help" for more information about a command.
-```
-
-### Create
-
-Create a namespace:
-
-    mottainai-cli namespace create <name>
-
-To default, normal users have access only to namespaces which prefix with their username.
-
-Administrators or Managers aren't subject to such restriction.
-
-### Download
-
-Download all files in a namespace
-
-    mottainai-cli namespace download <name> <path>
-
-### Upload
-
-Upload a file in a namespace, note destination is in absolute form in respect of the namespace content (e.g. */* to push to the root of namespace):
-
-    mottainai-cli namespace upload <name> <file> <destination>
-
-### Delete
-
-Delete namespace (permanently):
-
-    mottainai-cli namespace delete <name>
-
-### List
-
-List all namespaces:
-
-    mottainai-cli namespace list
-
-### Clone
-
-Generate a new namespace from an old one:
-
-    mottainai-cli namespace clone <namespace>
-
-### Tag
-
-Publish task produced artefacts into a namespace:
-
-    mottainai-cli namespace tag <name> --from <taskid>
-
-
-## Storage
-
-```
-Manage storages
-
-Usage:
-   storage [command]
-
-Available Commands:
-  create      Create a storage
-  delete      Delete a storage
-  download    Download storage artefacts
-  list        List storages
-  show        Show artefacts belonging to a storage
-  upload      Upload file to a storage
-
-Flags:
-  -h, --help   help for storage
-
-Global Flags:
-  -k, --apikey string    Mottainai API key (default "fb4h3bhgv4421355")
-  -m, --master string    MottainaiCI webUI URL (default "http://localhost:8080")
-  -p, --profile string   Use specific profile for call API.
-
-Use " storage [command] --help" for more information about a command.
-```
-
-### Create
-
-Create a storage:
-
-    mottainai-cli storage create <id>
-
-To default, normal users have access only to namespaces which prefix with their username (e.g. *user::foo*).
-
-Administrators or Managers aren't subject to such restriction.
-
-### Download
-
-Download all files in a storage
-
-    mottainai-cli storage download <id> <destination>
-
-### Upload
-
-Upload a file in a storage, note destination is in absolute form in respect of the storage content (e.g. */* to push to the root of namespace):
-
-    mottainai-cli storage upload <id> <file> <destination>
-
-### Delete
-
-Delete storage (permanently):
-
-    mottainai-cli storage delete <id>
-
-### List
-
-List all storages:
-
-    mottainai-cli storage list
+Use `:users` or `:orgs` for paginated directory views. For example, `:users alice 2` opens page 2 of the results for `alice`.

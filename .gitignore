@@ -1,0 +1,5 @@
+/.venv/
+/site/
+/.tools/
+/public/
+/resources/_gen/

@@ -1,0 +1,17 @@
+{{ $page := . }}
+<ul class="nav-list">
+  {{ range .Site.Menus.main }}
+    {{ if .HasChildren }}
+      <li>
+        <p class="nav-group">{{ .Name }}</p>
+        <ul class="nav-list">
+          {{ range .Children }}
+            {{ partial "nav-link.html" (dict "page" $page "entry" .) }}
+          {{ end }}
+        </ul>
+      </li>
+    {{ else }}
+      {{ partial "nav-link.html" (dict "page" $page "entry" .) }}
+    {{ end }}
+  {{ end }}
+</ul>

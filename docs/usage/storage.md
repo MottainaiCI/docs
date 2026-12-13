@@ -1,48 +1,24 @@
-# Storage
+---
+title: "Storage"
+---
 
-Storages are virtual buckets where it is possible to upload content from the [CLI](cli.md#storage) or web-interface, that can be retrieved from the task during the execution.
+Storage provides reusable files to tasks. Open **Storage** in the sidebar to create or open a resource. In a task, enter the storage reference under **Resources** or set `storage` in YAML. The agent downloads the selected files into `storage/` by default, configurable via `storage_path`.
 
-Storages are referenced in the task fields by ID, and you can use them to e.g. provide separate files that cannot be shared in the git repositories and that are not subject to public access.
+| Scope | Reference in the current project | Use |
+| --- | --- | --- |
+| Organization | `_org/cache` | Shared across projects or restricted to selected projects. |
+| Project | `cache` | Owned by the project, with optional access for more projects in the organization. |
+| User in a project | `~/cache` or `~alex/cache` | Owned by a user inside the project. |
+| Personal | `~~/cache` | Owned by a user independently of a project. |
 
-Users can create storages which prefixes with their name, while administrators can create storages of any kind.
+You can also reference storage by ID or full path. The console lists storage you can access and shows its files. Use the resource's settings and ACLs to manage access. User and personal storage defaults to `owner_tasks_only`. When the ACL contains agent-token grants, downloads by agents are restricted to those tokens. Task access is evaluated using both the project and run owner.
 
-To create a new storage, use the CLI:
-
-    mottainai-cli storage create foo
-
-An ID is returned from the CLI, which you can later use in the tasks definitions to reference to the storage.
-
-    $ mottainai-cli storage create test
-     3406173479640723926
-
-In the task definition, annotate the ID in the ```storage``` field. Inside the task script now you can reference to the storage
-in the ```storage/``` directory relative to your task execution, e.g.:
-
-
-```yaml
-script:
-  - ls storage/
-  - source storage/.secrets.env
-  - ...
+```bash
+mottainai-cli storage --org acme --project web create cache --scope project
+mottainai-cli storage --org acme --project web upload cache ./dataset /
+mottainai-cli storage --org acme --project web download cache ./copy
 ```
 
-Storages are not uploaded from an agent node, they just are read-only for workers.
+Storage is downloaded via a task-bound ticket and encrypted end to end between the server and agent using a per-task session key. Transfers for task storage use one request per file. See [File storage, quotas and CDN](../setup/file-storage.md) for storage backend configuration.
 
-## Upload
-
-You can upload files from the cli to your storage.
-
-    $ mottainai-cli storage upload <ID> <file_to_upload> <storage_path>
-
-The ``ID`` is the identifier of the storage, ``file_to_upload`` is the path of the file you wish to upload, and ```storage_path``` is the absolute path relative to the storage where it should be moved to, e.g. if we have a hello_world.txt in the current dir:
-
-    $ mottainai-cli storage upload 3406173479640723926 hello_world.txt /hello_world.txt
-
-In the task which is referencing it, hello_world.txt now is accessible:
-
-```yaml
-script:
-  - ls storage/
-  - cat storage/hello_world.txt
-  - ...
-```
+With write access, use **Files → Create symbolic link** to link to a relative target inside the same storage. The agent recreates the link when it downloads storage for a task. See [symbolic links](../setup/file-storage.md#symbolic-links) for download and backend behavior.

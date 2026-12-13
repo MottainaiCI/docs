@@ -1,0 +1,15 @@
+{{- $stages := .Inner | transform.Unmarshal -}}
+<figure class="flow">
+  <figcaption>{{ .Get 0 }}</figcaption>
+  <ol class="flow-stages">
+    {{ range $stage := $stages }}
+      <li class="flow-stage">
+        <strong>{{ $stage.title }}</strong>
+        {{ with $stage.detail }}<span>{{ . }}</span>{{ end }}
+        {{ with $stage.nodes }}
+          <ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+        {{ end }}
+      </li>
+    {{ end }}
+  </ol>
+</figure>

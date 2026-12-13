@@ -1,241 +1,201 @@
-# Tasks
+---
+title: "Tasks and pipelines"
+---
 
-Tasks can be defined in both json or yaml, it boils down to:
+## Create a task
+
+Open **Tasks → New task** or start from your project's **Tasks** tab. Select the organization, project and executor in **Setup**. Add commands, source and environment in **Commands**, choose data and secret references in **Resources**, then configure **Transfers** and check **Review**. Use **Edit YAML** to paste or edit a definition.
+
+Each example below assumes the `acme/web` project exists and an agent listens on the selected queue. You can also submit a definition with the CLI.
+
+```bash
+mottainai-cli task create --yaml task.yaml
+```
+
+Open the run to inspect its **Live log**, **Commands** and **Artefacts**. The artefact section supports individual downloads and **Download archive**.
+
+## Task specification
+
+Set `project_id` for a standalone task, either to its ID or an `org/project` reference. Pipeline tasks inherit the pipeline project. A task definition uses the same fields in YAML and JSON.
+
+| Fields | Purpose |
+| --- | --- |
+| `name`, `type`, `script` | Display name, executor and ordered shell commands. The standard task form offers `docker`, `lxd` and `ssh`. |
+| `image`, `remote` | Container image for Docker, LXD or Incus, or named agent remote for SSH. |
+| `source`, `branch`, `commit`, `directory` | Git URL, branch to check out, optional commit SHA with priority over the branch, and working directory within the checkout. |
+| `properties` | Executor-specific options as a list of `key=value` strings. |
+| `privkey` | Source checkout credential reference. Use a [secret](secrets.md) for credentials. |
+| `environment` | List of shell environment assignments, such as `MODE=release`. |
+| `entrypoint`, `binds` | Executor-dependent entrypoint argument list and host mappings. SSH uses the agent's configured shell. |
+| `queue`, `eta`, `timeout`, `retry` | Queue, delay in seconds (string), timeout in seconds (number) and retry count (string). |
+| `artefact_path`, `storage_path` | Directory names for task artefacts and reusable storage. Defaults are `artefacts` and `storage`. |
+| `namespace`, `root_task`, `storage` | Inputs from namespace references, task IDs and storage references. The console accepts comma-separated values. |
+| `namespace_merged` | Inputs from namespaces and earlier tasks are merged into the artefact directory by default. Use `"false"` to put each source in a separate subdirectory. |
+| `tag_namespace`, `publish_mode` | Publish to an existing namespace on success. Use `tag` to mirror the result or `append` to retain other files. |
+| `secrets` | Secret references with an environment variable or relative file destination. |
+| `namespace_filters`, `artefact_push_filters` | Regular-expression filters for input and output transfers. |
+| `tarstream_input_spec`, `tarstream_output_spec` | Structured filters and renames for each transfer direction. Each spec replaces that direction's regular-expression filters. |
+| `cache_image`, `cache_clean`, `prune` | Executor-dependent image reuse, cache refresh and cleanup switches. Use string values where supported. |
+| `disable_push_on_failure`, `quota` | Optional suppression of artefact uploads after a failed task and an executor disk-quota field where supported. Server-side [storage quotas](../setup/file-storage.md#quotas) are configured separately. |
+
+The server sets IDs, ownership, timestamps and task status. Tasks created by a [project repository](repositories.md) also carry `repository_id`, `workflow` and `action` to identify the originating workflow run. `authhosts` is a compatibility field in the task model. See [File transfers](transfers.md) for transfer specs.
+
+## Executor examples
+
+### Docker
+
+Use an image available to the agent's Docker runtime. Specify the shell explicitly when the image lacks the default shell for the executor.
 
 ```yaml
-# Task name
-name: "My task"
-
-# Image used by the task player
-image: "my/image"
-
-# Script to be executed
-script:
-  - echo "hello world"
-
-# Task type
+name: Package release
+project_id: acme/web
 type: docker
-```
-
-Those are the required fields:
-
-- **image**: it's the environment where your task is going to be run
-- **script**: list of commands to execute
-- **type**: it's the task type ( vagrant_virtualbox, vagrant_libvirt, docker, lxd )
-
-Once you have your task definition done, create your task into the infrastructure with:
-
-    mottainai-cli task create --yaml task.yaml
-
-If all goes as expected, you will see an url corresponding to your running task.
-
-There are more field to allow you to control better the lifespan of the task, or further define the environment. This is a full task definition:
-
-```yaml
-# Task name
-name: "My task"
-
-# Image used by the task player
-image: "my/image"
-
-# Script to be executed
+image: alpine:3.21
+queue: docker
+entrypoint: [/bin/sh, -c]
 script:
-  - echo "hello world"
-
-# Task type
-type: docker
-
-# Git repository that will be the context of our build
-# The node that will execute the task will fetch the content and
-# executes the commands provided
-source: 'https://github.com/user/repo'
-
-# Path relative to the git repository in which the commands will be executed into
-directory: '/dir/'
-
-# List of path to map inside the build environment from the host
-binds:
-  - /dev/loop-control:/dev/loop-control
-  - /test
-
-# Set to yes or any value to cache the image used to run the task, otherwise omit
-cache_image: "yes"
-
-# Set to yes or any value to wipe the cache for the task, otherwise omit
-cache_clean: "yes"
-
-# Custom image entrypoint ( first executed binary, defaults to /bin/bash )
-entrypoint:
-  - /bin/bash
-  - -c
-
-# List of variables in the build environment
-environment:
-  - FOO=42
-
-# Delay task execution of 800s
-eta: '800'
-
-# Drain artefacts from the supplied namespace
-namespace: "staging:development"
-
-# Perform pruning commands after task execution (backend dependent), omit to not execute
-prune: "yes"
-
-# A specific queue where to send the task to.
-queue: "amd64"
-
-# Task id where to drain artefacts from
-root_task: "34132345135151"
-
-# Task associated storage
-storage: "8925468933589065900"
-
-# relative path for drained storages (defaults storage)
-storage_path: storage
-
-# relative path for drained artefacts from namespace/root_task (defaults artefacts)
-artefact_path: artefacts
-
-# On success, tag task's produced artefacts into a namespace (create if doesn't exists)
-tag_namespace: staging:iso
-
-# Specify artefacts publishing mode on namespaces. by default it replace namespace content during tag.
-# - append: Do not replace namespace content, append to existing one
-publish_mode: "append"
-
-# Task time limit (in seconds)
-timeout: 0
-
-# Retry attempts (in case of error)
-retry: 1
+  - mkdir -p artefacts
+  - printf 'release\n' > artefacts/release.txt
 ```
 
-Most notably, all optional fields:
+The agent uploads files produced under `artefacts/`. To publish them automatically, select a namespace in **Resources** or add `tag_namespace: releases` after creating the namespace and granting write permission.
 
+### LXD
 
-- **source**: Git repository where your source code is hosted. The node will fetch it and the task commands will be executed in the cloned repository
-- **directory**: Define a directory inside your Git repository which will be where your sequence of commands will be executed
-- **queue**: Specify a queue where to send the task to. If you setup your nodes to listen in different queues, you can exploit it to partition your cluster based on your preferences (e.g. architecture, host capabilities, etc. )
-- **storage**: Storage ID which the task has access to - depending on the user permissions. See [Storage](storage.md) for more detail.
-- **namespace**: Namespace is a unique string (as e.g. *moo*) to drain artefacts from. Already published artefacts can be shared in such way between different tasks in different hosts. See [Namespace](namespace.md) for more detail.
-- **tag_namespace**: Namespace is a unique string (as e.g. *sheep*) where to tag task produced content automatically on success. See also [Namespace](namespace.md) and [Artefacts](artefacts.md) for more detail.
-
-# Pipelines
-
-In order to automate furthermore your infrastructure, it's possible to define pipelines of tasks.
-Tasks can be chained together to e.g. pass-by artifacts between each other, and if one of them fails, the chain is interrupted.
-There are 3 kinds of pipelines: Groups, Chains and Chords.
-
-## Groups
-
-A group of task is a parallel group that is meant to run together.
+Use an image alias or fingerprint available to the agent's configured LXD remotes. Here, `ubuntu/24.04` is an example alias. Use the spelling advertised by your remote.
 
 ```yaml
-pipeline_name: "My Pipeline"
-concurrency: 1 # Number of parallel builds
-group:
-  - "task1"
-  - "task2"
-  - "task3"
-
-queue: 'general' # Optional, force the pipeline to a specific queue
-
-tasks:
-  task1:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello'
-    type: docker
-  task2:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello 2!'
-    type: docker
-  task3:
-    script:
-      - echo 'hello 3'
-      - exit 1 # Make it fail!
-    type: docker
+name: Check Ubuntu environment
+project_id: acme/web
+type: lxd
+image: ubuntu/24.04
+queue: lxd
+entrypoint: [/bin/sh, -c]
+script:
+  - mkdir -p artefacts
+  - cat /etc/os-release > artefacts/os-release.txt
 ```
 
-- **tasks** (required): A list of task definition in form ```key -> task```
-- **group** (required): A list of task keys that are refering to the task definition
-- **pipeline_name** (required): Name of the pipeline
-- **concurrency** (optional): Number of parallel builds
+The agent configures the LXD endpoint, profiles and remotes. A Linux package test can run in a disposable instance and collect diagnostic output in the task's artefact directory.
 
-To run the pipeline, use the CLI as usual:
+### Incus
 
-    mottainai-cli pipeline create --yaml task.yaml
-
-## Chains
-
-Chains are sequences of task, each one is started only if the predecessor in the chain succeeded.
+Submit an Incus definition as YAML or JSON. Set `type: incus` and choose a queue served by an agent configured for Incus. The image alias must resolve through that worker's Incus remotes.
 
 ```yaml
-pipeline_name: "My Pipeline"
-chain:
-  - "task"
-  - "task2"
-  - "task3"
-
-tasks:
-  test:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello'
-    type: docker
-  task2:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello 2!'
-      # - exit 1 If this fails, then task3 is not executed.
-    type: docker
-  task3:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello from 3'
-    type: docker
-
+name: Check Debian on Incus
+project_id: acme/web
+type: incus
+image: images:debian/12
+queue: incus
+script:
+  - test -s /etc/debian_version
 ```
-As you can see the pipeline task field is a list of task that are indexed by a string. You can create keys freely and use them to define the execution order.
 
-Relevant fields not seen already:
+```bash
+mottainai-cli task create --yaml incus-check.yaml
+```
 
-- **group** (required): A list of task keys that are refering to the task definition
+### SSH
 
-## Chords
-
-Execute a callback after a group ends successfully:
+Define a remote named `builder1` in the agent's SSH config. Set `remote: builder1` in YAML or select **SSH remote** in the console. The agent stages inputs and runs the script in the remote task directory. Migrate SSH tasks, pipeline steps, plans and launcher definitions that stored the remote in `image` by moving that value to `remote`.
 
 ```yaml
-pipeline_name: "My Pipeline"
-
-group:
-  - "task1"
-  - "task2"
-chord:
-  - "task3"
-
-tasks:
-  task1:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello'
-    type: docker
-  task2:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello world!'
-      # - exit 1 If it fails, task3 is not executed
-    type: docker
-  task3:
-    image: sabayon/base-amd64
-    script:
-      - echo 'hello from 3'
-    type: docker
+name: Check remote builder
+project_id: acme/web
+type: ssh
+remote: builder1
+queue: remote
+script:
+  - mkdir -p artefacts
+  - uname -m > artefacts/architecture.txt
 ```
 
-Relevant fields not seen already:
+See [agent executor setup](../setup/agent-ephemeral.md#executors) for Docker, LXD, Incus and SSH configuration and [project repositories](repositories.md) for OpenTofu, Compose and external CI workflows.
 
-- **chord**: A list of task executed if chord is successfull (currently, just one callback is supported)
+## Create a workflow
+
+Open **Pipelines → New workflow**, select a project and choose a workflow type.
+
+| Type | Definition | Execution |
+| --- | --- | --- |
+| DAG | `dag` maps each task key to its dependencies. | A step starts after its dependencies succeed. Failed or stopped steps block their dependents, while independent branches can continue. |
+| Chain | `chain` lists task keys in order. | Each step waits for the previous one. Failure interrupts the chain. |
+| Parallel group | `group` lists task keys. | Steps can run together, subject to agent availability and queue limits. |
+| Chord | `group` lists parallel tasks and `chord` lists the ordered follow-up tasks. | The follow-up starts after the group succeeds. |
+
+All definitions include `pipeline_name`, `project_id` and a `tasks` map keyed by the names used in the workflow. Set each task's `queue` for mixed-executor workflows. The pipeline has its own optional `queue`, and omitted task queues use the general task default at creation. The model accepts a `concurrency` string. Control effective scheduling capacity with node and agent-token queue limits.
+
+In the DAG editor, select a task, choose **Connect to task** and choose the destination. Remove a connection from **Depends on** on the destination. Use **Add from plan** to import another task definition. **Edit workflow** loads an existing definition into the editor and submitting creates a new run.
+
+### DAG example across Docker, LXD and SSH {#dag-example}
+
+{{< flow "A mixed-executor dependency graph" >}}
+- title: Parallel checks
+  nodes:
+    - Docker runs the unit check.
+    - LXD checks the target distribution.
+- title: Remote verification
+  detail: The SSH step runs after both checks succeed.
+{{< /flow >}}
+
+```yaml
+pipeline_name: Cross-executor verification
+project_id: acme/web
+dag:
+  unit: []
+  distro: []
+  verify_remote: [unit, distro]
+tasks:
+  unit:
+    name: Unit check
+    type: docker
+    image: alpine:3.21
+    queue: docker
+    entrypoint: [/bin/sh, -c]
+    script: ['test "$((2 + 2))" -eq 4']
+  distro:
+    name: Distribution check
+    type: lxd
+    image: ubuntu/24.04
+    queue: lxd
+    entrypoint: [/bin/sh, -c]
+    script: ['test -s /etc/os-release']
+  verify_remote:
+    name: Remote verification
+    type: ssh
+    remote: builder1
+    queue: remote
+    script: ['uname -m']
+```
+
+```bash
+mottainai-cli pipeline create --yaml workflow.yaml
+```
+
+DAG dependencies reference keys in `tasks`. Cycles and unknown dependencies are rejected. A dependency controls execution order. To pass files between steps, use a [namespace](namespace.md) as an explicit publish-and-read location, or a [root task artefact source](artefacts.md) when you have its task ID. Use a unique namespace or output path per run if concurrent runs would otherwise overwrite each other's output.
+
+### Chain, group and chord examples {#other-yaml-workflow-types}
+
+Keep the same `pipeline_name`, `project_id` and `tasks` definitions and replace the entire `dag` mapping with one of these alternatives.
+
+**Chain**
+
+```yaml
+chain: [unit, distro, verify_remote]
+```
+
+**Parallel group**
+
+```yaml
+group: [unit, distro, verify_remote]
+```
+
+**Chord**
+
+```yaml
+group: [unit, distro]
+chord: [verify_remote]
+```
+
+A DAG cannot be combined with `chain`, `group` or `chord` in the same definition.
