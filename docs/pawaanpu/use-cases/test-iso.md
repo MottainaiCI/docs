@@ -54,7 +54,7 @@ Use a dedicated node without an [isolation profile](../isolation.md): the isolat
 
 ## 2. Get the tool and the ISO
 
-[`integrations/examples/iso-test`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/iso-test) contains the tool `iso-test` and the steps for two distributions. Download the ISO with its checksum in another directory:
+[`integrations/examples/iso-test`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/iso-test) contains the tool `iso-test` and the steps for two distributions. Download the ISO with its checksum in another directory:
 
 ```console
 $> cd integrations/examples/iso-test
@@ -65,7 +65,7 @@ $> curl -fL --output-dir ~/iso -O $U/alpine-virt-3.24.4-x86_64.iso -O $U/alpine-
 
 ## 3. Write the steps
 
-A test is a list of steps, one for each line. This is [`alpine/bios.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/alpine/bios.steps):
+A test is a list of steps, one for each line. This is [`alpine/bios.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/alpine/bios.steps):
 
 ```text
 # SYSLINUX: the console is added by hand, the ISO isn't modified.
@@ -119,7 +119,7 @@ If you build the ISO, add an entry to its menu with `console=tty0 console=ttyS0,
 
 ## 4. Run the tests
 
-[`alpine/test.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/alpine/test.sh) verifies the checksum and runs the four tests. All of them run, even if one fails:
+[`alpine/test.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/alpine/test.sh) verifies the checksum and runs the four tests. All of them run, even if one fails:
 
 ```sh
 #!/bin/sh

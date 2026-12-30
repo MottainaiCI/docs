@@ -27,7 +27,7 @@ edges:
   - {from: r, to: vm, both: true}
 {{< /modules >}}
 
-The times are those of our node, with 8 CPUs and KVM. The files of this page are in [`integrations/examples/iso-test/ubuntu`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/iso-test/ubuntu).
+The times are those of our node, with 8 CPUs and KVM. The files of this page are in [`integrations/examples/iso-test/ubuntu`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/iso-test/ubuntu).
 
 ## How the installer works alone
 
@@ -57,7 +57,7 @@ ubuntu-24.04.5-live-server-amd64.iso: OK
 
 ## 2. The answers for the installer
 
-This is [`ubuntu/user-data`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/ubuntu/user-data):
+This is [`ubuntu/user-data`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/ubuntu/user-data):
 
 ```yaml
 #cloud-config
@@ -109,7 +109,7 @@ autoinstall:
 - **`late-commands`** copy Pawaanpu and its services to the new system, mounted in `/target`. If a command fails, the text `PAWAANPU IMAGE READY` never appears.
 - **`users: []`** creates no user, and SSH isn't installed. The only access is Pawaanpu.
 
-The commands to run inside the new system are in a separate script, [`ubuntu/setup.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/ubuntu/setup.sh):
+The commands to run inside the new system are in a separate script, [`ubuntu/setup.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/ubuntu/setup.sh):
 
 ```sh
 #!/bin/sh
@@ -176,7 +176,7 @@ GRUB_GFXPAYLOAD_LINUX=text
 
 ### The daemon
 
-The configuration of the daemon in the image, [`ubuntu/config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/ubuntu/config.yml), uses vsock:
+The configuration of the daemon in the image, [`ubuntu/config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/ubuntu/config.yml), uses vsock:
 
 ```yaml
 agent:
@@ -190,7 +190,7 @@ execution:
 
 ## 3. The steps
 
-`iso-test` starts the ISO and follows the installer with [`ubuntu/install.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/ubuntu/install.steps):
+`iso-test` starts the ISO and follows the installer with [`ubuntu/install.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/ubuntu/install.steps):
 
 ```text
 # The menu is graphical: c opens the command line of GRUB.
@@ -216,7 +216,7 @@ The ISO starts with GRUB. The test opens its command line with `c` and writes th
 The menu of the ISO, saved by `shot menu`.
 {{< /doc-image >}}
 
-[`ubuntu/build.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/ubuntu/build.sh) puts everything together:
+[`ubuntu/build.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/ubuntu/build.sh) puts everything together:
 
 ```sh
 #!/bin/sh

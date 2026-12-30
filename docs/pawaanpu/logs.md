@@ -70,7 +70,7 @@ The script of the optional daemons already uses `--log-file` and creates `/var/l
 
 ## 2. Install the rotation
 
-The source contains a logrotate file for each daemon in [`contrib/logrotate`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/contrib/logrotate), with the name of the program. Install only those of the daemons on the machine:
+The source contains a logrotate file for each daemon in [`contrib/logrotate`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/contrib/logrotate), with the name of the program. Install only those of the daemons on the machine:
 
 ```console
 $> sudo make install-logrotate LOGROTATE="mottainai-pawaanpu pawaanpu-hostd"

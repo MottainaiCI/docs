@@ -39,7 +39,7 @@ $> sudo anise install dev-util/mottainai-pawaanpu dev-util/pawaanpuctl dev-util/
 
 On another distribution, use [the binaries or the sources](../setup.md#install-the-programs) of Pawaanpu.
 
-The script [`oidc-demo.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/oidc/oidc-demo.sh) is in the sources:
+The script [`oidc-demo.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/oidc/oidc-demo.sh) is in the sources:
 
 ```console
 $> git clone https://github.com/MottainaiCI/mottainai-pawaanpu.git

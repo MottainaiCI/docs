@@ -112,4 +112,4 @@ Events arrive in order and at least once. Ignore an event whose `id` you have al
 
 ## Verify a webhook
 
-Webhooks follow the Standard Webhooks headers `Webhook-Id`, `Webhook-Timestamp` and `Webhook-Signature`. The signature is `v1,` followed by the Base64 HMAC-SHA256 of `<id>.<timestamp>.<body>`, with the content of `secret_file` as the key. Check the signature and refuse old timestamps. The repository has a sample receiver in [`integrations/examples/webhook`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/webhook).
+Webhooks follow the Standard Webhooks headers `Webhook-Id`, `Webhook-Timestamp` and `Webhook-Signature`. The signature is `v1,` followed by the Base64 HMAC-SHA256 of `<id>.<timestamp>.<body>`, with the content of `secret_file` as the key. Check the signature and refuse old timestamps. The repository has a sample receiver in [`integrations/examples/webhook`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/webhook).

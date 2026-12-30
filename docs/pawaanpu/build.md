@@ -45,7 +45,7 @@ The repository contains three Go modules. The optional programs with large depen
     - pawaanpu-events
 {{< /flow >}}
 
-The sources of the two optional modules are in [`integrations/pawaanpu-tunnel`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/pawaanpu-tunnel) and [`integrations/pawaanpu-events`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/pawaanpu-events).
+The sources of the two optional modules are in [`integrations/pawaanpu-tunnel`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/pawaanpu-tunnel) and [`integrations/pawaanpu-events`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/pawaanpu-events).
 
 ## Build all the programs
 

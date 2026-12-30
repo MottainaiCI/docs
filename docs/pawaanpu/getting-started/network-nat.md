@@ -38,7 +38,7 @@ A **network namespace** is a separate copy of the network of Linux, with its own
 ### Choose how to start
 
 - **Follow the steps from 1 to 4** to understand each part. They prepare the networks `ai` and `build` together, used by the scenarios from 1 to 4.
-- **Copy the complete files** of one scenario to start immediately. At the end of each scenario you find the configuration of `mottainai-pawaanpu`, the script that creates the networks and the rules of the firewall. They're also in the sources, in [`integrations/examples/network`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/network).
+- **Copy the complete files** of one scenario to start immediately. At the end of each scenario you find the configuration of `mottainai-pawaanpu`, the script that creates the networks and the rules of the firewall. They're also in the sources, in [`integrations/examples/network`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/network).
 
 To install the files of a scenario, for example the first, replace the addresses with yours and run:
 
@@ -63,7 +63,7 @@ In the examples the node is `10.20.0.10`, its interface is `eth0` and the DNS se
 
 ## 1. Create the networks
 
-Save this script, also [on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/pawaanpu-net), as `/usr/local/sbin/pawaanpu-net`. For each network it creates the namespace and a virtual cable, a **veth** pair, between it and the node:
+Save this script, also [on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/pawaanpu-net), as `/usr/local/sbin/pawaanpu-net`. For each network it creates the namespace and a virtual cable, a **veth** pair, between it and the node:
 
 ```sh
 #!/bin/sh
@@ -131,7 +131,7 @@ The order matters: if the rules contain a mistake, the script stops before it cr
 
 ## 2. Write the rules
 
-Save this file, also [on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/pawaanpu-net.nft), as `/etc/pawaanpu-net.nft`. It uses its own table and doesn't change the other rules of the node:
+Save this file, also [on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/pawaanpu-net.nft), as `/etc/pawaanpu-net.nft`. It uses its own table and doesn't change the other rules of the node:
 
 ```text
 define uplink   = "eth0"
@@ -417,7 +417,7 @@ The DNS still answers with the names of the internal network. To hide them too, 
 
 ### Complete files of scenario 1
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/1-internet/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/1-internet/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/1-internet/pawaanpu-net.nft).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/1-internet/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/1-internet/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/1-internet/pawaanpu-net.nft).
 
 These files contain only the network `ai`.
 
@@ -577,7 +577,7 @@ The registry sees `10.20.0.11`, the address reserved with `snat`. Its firewall c
 
 ### Complete files of scenario 2
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/2-registry/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/2-registry/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/2-registry/pawaanpu-net.nft).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/2-registry/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/2-registry/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/2-registry/pawaanpu-net.nft).
 
 These files contain only the network `build`. The node needs the address 10.20.0.11 too.
 
@@ -817,7 +817,7 @@ If only the other workspaces need the service, start it with `--bind 127.0.0.1`:
 
 ### Complete files of scenario 3
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/3-shared/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/3-shared/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/3-shared/pawaanpu-net.nft).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/3-shared/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/3-shared/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/3-shared/pawaanpu-net.nft).
 
 These files contain the two networks. They're the same files as steps 1 to 4, with the hooks.
 
@@ -1116,7 +1116,7 @@ This is enough for tests. The rule doesn't check if a service works, and Pawaanp
 
 ### Complete files of scenario 4
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/4-publish/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/4-publish/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/4-publish/pawaanpu-net.nft).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/4-publish/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/4-publish/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/4-publish/pawaanpu-net.nft).
 
 These files contain the network `ai` and the port 8080 published. For two workspaces, replace the `dnat` rule with that of [the distribution](#distribute-the-requests).
 
@@ -1517,7 +1517,7 @@ The rules of `/etc/pawaanpu-net.nft` don't apply to this network, because its tr
 
 ### Complete files of scenario 5
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/5-wireguard/config.yml), [`office.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/5-wireguard/office.nft), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/5-wireguard/pawaanpu-net), [`pawaanpu-office.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/5-wireguard/pawaanpu-office.conf), [`wg0.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/5-wireguard/wg0.conf).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/5-wireguard/config.yml), [`office.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/5-wireguard/office.nft), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/5-wireguard/pawaanpu-net), [`pawaanpu-office.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/5-wireguard/pawaanpu-office.conf), [`wg0.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/5-wireguard/wg0.conf).
 
 These files contain the network `office`. The node needs no firewall rules: those of this scenario are on the VPN server.
 
@@ -1820,7 +1820,7 @@ Names have at most 9 characters, because the kernel limits those of the interfac
 
 ### Complete files of scenario 6
 
-On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/6-vrf/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/6-vrf/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/6-vrf/pawaanpu-net.nft).
+On GitHub: [`config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/6-vrf/config.yml), [`pawaanpu-net`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/6-vrf/pawaanpu-net), [`pawaanpu-net.nft`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/6-vrf/pawaanpu-net.nft).
 
 These files contain the networks `red` and `blue`.
 
@@ -2022,7 +2022,7 @@ If the script fails, the daemon doesn't start and the init system tries again. W
 
 Use a service instead of the hooks when other programs need the networks too, or when you want to create them without restarting Pawaanpu. Choose one method, not both.
 
-With systemd, write `/etc/systemd/system/pawaanpu-net.service` ([on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/pawaanpu-net.service)):
+With systemd, write `/etc/systemd/system/pawaanpu-net.service` ([on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/pawaanpu-net.service)):
 
 ```ini
 [Unit]
@@ -2045,7 +2045,7 @@ $> sudo systemctl daemon-reload
 $> sudo systemctl enable pawaanpu-net
 ```
 
-With OpenRC, save this as `/etc/init.d/pawaanpu-net`, make it executable and run `rc-update add pawaanpu-net default` ([on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/network/pawaanpu-net.initd)):
+With OpenRC, save this as `/etc/init.d/pawaanpu-net`, make it executable and run `rc-update add pawaanpu-net default` ([on GitHub](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/network/pawaanpu-net.initd)):
 
 ```sh
 #!/sbin/openrc-run

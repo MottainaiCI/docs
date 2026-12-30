@@ -187,7 +187,7 @@ EOF
 $> chmod 755 vm.sh
 ```
 
-This script is only for the guide: `stop` is like removing the power, and with the systemd service the machines would stop together with hostd. The repository has scripts for Incus, LXD and libvirt in [`integrations/examples/hooks`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/hooks).
+This script is only for the guide: `stop` is like removing the power, and with the systemd service the machines would stop together with hostd. The repository has scripts for Incus, LXD and libvirt in [`integrations/examples/hooks`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/hooks).
 
 ## 5. Start the gateway
 

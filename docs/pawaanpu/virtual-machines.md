@@ -62,7 +62,7 @@ Services that wait for the metadata of a cloud provider can delay the boot by mi
 | `opt/org.mottainai.pawaanpu/server.key` | Its key |
 | `opt/org.mottainai.pawaanpu/ca.crt` | CA of the clients |
 
-One image therefore serves many machines, each with its own identity. In the guest, only root can read these files. If the host passes nothing, the command changes nothing. The guest kernel needs the `qemu_fw_cfg` module.
+One image therefore serves many machines, each with its own identity. In the guest, only root can read these files. If the host passes nothing, the command changes nothing. The guest kernel needs the `qemu_fw_cfg` module: in the cloud images of Ubuntu it is in the package `linux-modules-extra-<kernel version>`. Without it, the daemon finds no certificate and doesn't start.
 
 ## Connect to the machine
 

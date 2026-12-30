@@ -375,6 +375,11 @@ pageRef = '/pawaanpu/use-cases/ubuntu-image'
 weight = 50
 
 [[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases/github-actions'
+weight = 60
+
+[[menus.pawaanpu]]
 name = 'AI clients (MCP)'
 identifier = 'ai'
 weight = 35

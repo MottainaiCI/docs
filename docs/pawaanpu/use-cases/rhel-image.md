@@ -25,7 +25,7 @@ edges:
   - {from: r, to: vm, both: true}
 {{< /modules >}}
 
-The times are those of our node, with 8 CPUs and KVM. The files of this page are in [`integrations/examples/iso-test/rhel`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/iso-test/rhel).
+The times are those of our node, with 8 CPUs and KVM. The files of this page are in [`integrations/examples/iso-test/rhel`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/iso-test/rhel).
 
 ## How the installer works alone
 
@@ -50,7 +50,7 @@ $> sudo install -m 0644 rhel-9.2-x86_64-dvd.iso /srv/iso/
 
 ## 2. The answers for the installer
 
-This is [`rhel/ks.cfg`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/rhel/ks.cfg):
+This is [`rhel/ks.cfg`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/rhel/ks.cfg):
 
 ```text
 # Answers for the installer of RHEL 9: a minimal system with mottainai-pawaanpu.
@@ -115,7 +115,7 @@ echo "PAWAANPU IMAGE READY" > /dev/ttyS0
 - **`--erroronfail`** stops the installation if a command fails, and the text `PAWAANPU IMAGE READY` never appears.
 - **The root password is locked** and SSH is disabled. The only access is Pawaanpu.
 
-The configuration of the daemon in the image, [`rhel/config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/rhel/config.yml), uses vsock:
+The configuration of the daemon in the image, [`rhel/config.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/rhel/config.yml), uses vsock:
 
 ```yaml
 agent:
@@ -131,7 +131,7 @@ If your flavor uses `transport: tcp`, enable `tcp` here, and in `ks.cfg` replace
 
 ## 3. The steps
 
-`iso-test` starts the DVD and follows the installer with [`rhel/install.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/rhel/install.steps):
+`iso-test` starts the DVD and follows the installer with [`rhel/install.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/rhel/install.steps):
 
 ```text
 # The menu is graphical: Esc opens the prompt of ISOLINUX.
@@ -153,7 +153,7 @@ The menu of the DVD is graphical, so the test uses the keyboard to open the prom
 The menu of the DVD, saved by `shot menu`.
 {{< /doc-image >}}
 
-[`rhel/build.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/rhel/build.sh) puts everything together:
+[`rhel/build.sh`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/rhel/build.sh) puts everything together:
 
 ```sh
 #!/bin/sh

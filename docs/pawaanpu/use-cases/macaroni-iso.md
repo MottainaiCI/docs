@@ -28,7 +28,7 @@ The ISO is 2.3 GB. Each machine uses 4 GiB of memory and the two tests run at th
 
 ## 2. The steps
 
-The bootloaders are different, so each firmware has its file. With BIOS it's SYSLINUX, in [`macaroni/bios.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/macaroni/bios.steps):
+The bootloaders are different, so each firmware has its file. With BIOS it's SYSLINUX, in [`macaroni/bios.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/macaroni/bios.steps):
 
 ```text
 # SYSLINUX, with the default entry.
@@ -41,7 +41,7 @@ sleep 8
 press spc
 ```
 
-With UEFI it's systemd-boot, in [`macaroni/uefi.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/macaroni/uefi.steps):
+With UEFI it's systemd-boot, in [`macaroni/uefi.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/macaroni/uefi.steps):
 
 ```text
 # systemd-boot, with the default entry.
@@ -51,7 +51,7 @@ shot menu
 send
 ```
 
-From there on the two tests are the same, in [`macaroni/live.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/iso-test/macaroni/live.steps):
+From there on the two tests are the same, in [`macaroni/live.steps`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/iso-test/macaroni/live.steps):
 
 ```text
 # The kernel doesn't write on the serial port: the desktop needs a fixed time.

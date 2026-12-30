@@ -171,7 +171,7 @@ guests:
     endpoint: {transport: unix, directory: /srv/ct-1/run/mottainai-pawaanpu}
 ```
 
-For containers, share the directory of the sockets and set a TLS profile on the Unix transport or [listener](access.md#one-listener-for-each-integration) of the runtime. A `discovery` command can supply the guest list. The Pawaanpu repository includes example commands for [libvirt](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/discovery/libvirt.py) and [Incus](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/integrations/examples/discovery/incus.py).
+For containers, share the directory of the sockets and set a TLS profile on the Unix transport or [listener](access.md#one-listener-for-each-integration) of the runtime. A `discovery` command can supply the guest list. The Pawaanpu repository includes example commands for [libvirt](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/libvirt.py) and [Incus](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/incus.py).
 
 If a CID is reassigned, the client refuses the wrong guest because its certificate has another name.
 
@@ -244,7 +244,7 @@ A script receives the guest ID as its argument, and these variables:
 | `PAWAANPU_GUEST`, `PAWAANPU_GUEST_CID` | ID of the guest and its vsock address |
 | `PAWAANPU_GUEST_STATE`, `PAWAANPU_GUEST_LABELS` | State from the discovery, and labels in JSON |
 
-An exit code other than 0 means that the action failed. The client sees the code, and the log of the host has the output. The repository has ready scripts for Incus, LXD and libvirt in [`integrations/examples/hooks`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/develop/integrations/examples/hooks).
+An exit code other than 0 means that the action failed. The client sees the code, and the log of the host has the output. The repository has ready scripts for Incus, LXD and libvirt in [`integrations/examples/hooks`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/hooks).
 
 To let the work end before a reboot, use `pawaanpuctl guest drain vm-1 --reboot`. The host waits until the guest has no connections, then runs your `reboot` script. The rule must permit both `drain` and `reboot`; `"*"` includes them. See [Reboot without breaking the tasks](getting-started/persistent-vms.md#5-reboot-without-breaking-the-tasks).
 
@@ -326,4 +326,4 @@ Good to know:
 - **Persistent machines:** only the users of a rule with `persistent` can create them, up to `vms.max_persistent` (4) and `vms.max_persistent_per_user` (2). They are in `persistent` under `vms.state_dir`, and each has a complete copy of the image.
 - **Events and drains:** they are saved in `state_dir`, by default `/var/lib/pawaanpu-hostd`. The [events](events.md#follow-the-virtual-machines-of-a-host) take up to `events.max_size` bytes, 8 MiB by default.
 - **Gateway:** these machines aren't published with `announce`. Use `pawaanpuctl --guest`, the [MCP server](mcp.md#virtual-machines-for-ai-clients) or the [Mottainai CI agent](getting-started/mottainai-ci.md#6-take-the-machines-from-another-host).
-- **Service:** with systemd, the unit needs access to the two devices. Copy [`contrib/systemd/examples/hostd-vms.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/develop/contrib/systemd/examples/hostd-vms.conf) to `/etc/systemd/system/pawaanpu@hostd.service.d/vms.conf`, and put the images outside `/home`. If you raise `vms.stop_timeout`, raise `TimeoutStopSec` too, so that systemd doesn't interrupt the machines while they turn off.
+- **Service:** with systemd, the unit needs access to the two devices. Copy [`contrib/systemd/examples/hostd-vms.conf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/contrib/systemd/examples/hostd-vms.conf) to `/etc/systemd/system/pawaanpu@hostd.service.d/vms.conf`, and put the images outside `/home`. If you raise `vms.stop_timeout`, raise `TimeoutStopSec` too, so that systemd doesn't interrupt the machines while they turn off.
