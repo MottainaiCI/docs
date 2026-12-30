@@ -1,5 +1,5 @@
 {{- $pages := slice -}}
-{{- range .Site.Menus.main -}}
+{{- range index .Site.Menus (partial "section.html" .) -}}
   {{- if .HasChildren -}}
     {{- range .Children -}}
       {{- $pages = $pages | append .Page -}}

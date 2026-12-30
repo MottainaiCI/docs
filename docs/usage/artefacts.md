@@ -21,10 +21,10 @@ Here, `out/` replaces the default `artefacts/` directory. Create the `releases` 
 
 Use `namespace` to download published files or `root_task` to download artefacts from a previous task directly. Both are available in the task editor's **Resources** step. Downloads require access to the namespace or source task. Use [File transfers](transfers.md) to select or rename the files.
 
-```bash
-mottainai-cli task download TASK_ID ./out
-mottainai-cli namespace --org acme --project web tag releases TASK_ID
-mottainai-cli namespace --org acme --project web append releases TASK_ID
+```console
+$> mottainai-cli task download TASK_ID ./out
+$> mottainai-cli namespace --org acme --project web tag releases TASK_ID
+$> mottainai-cli namespace --org acme --project web append releases TASK_ID
 ```
 
 Task files are served under `/artefact/<org>/<project>/users/<owner>/<task-id>/`. The build log is stored under the same key as `build_<task-id>.log` in the server's artefact directory, including when S3 holds the uploaded artefacts.

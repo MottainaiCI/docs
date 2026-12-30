@@ -1,0 +1,2 @@
+{{- /* The version changes with the content, so browsers never mix new pages with old styles. */ -}}
+{{- return printf "%s?v=%s" (relURL .) (substr (readFile (printf "static/%s" .) | md5) 0 10) -}}

@@ -21,7 +21,7 @@ Use `mottainai-server --config FILE print` to inspect the effective configuratio
 | --- | --- | --- |
 | `debug` | `false` | Enable debug mode. |
 | `loglevel` | `info` | Log verbosity, such as `debug`, `info`, `warn` or `error`. |
-| `logfile` | Empty | Log file setting in the shared configuration. The server uses its process logger. |
+| `logfile` | Empty | File for the logs of the server, agent or scheduler. When empty, or when the file can't be opened, they go to standard output. See [Logs and rotation](logs.md). |
 | `tls_cert`, `tls_key` | Empty | PEM certificate and key for a server listening with `web.protocol: https`. |
 | `client_timeout` | `360` | HTTP client timeout in seconds in the shared configuration. |
 
@@ -205,12 +205,13 @@ The server and worker share a configuration model. The server uses `agent.build_
 | Keys under `agent` | Purpose |
 | --- | --- |
 | `token`, `token_file`, `node_id_file`, `force_agent_id`, `secret_key` | Organization credentials, node identity and the legacy worker secret setting. |
-| `build_path`, `standalone`, `executor`, `concurrency`, `private_queue`, `queues` | Working directory, standalone mode, supported executors and scheduling limits. |
+| `build_path`, `standalone`, `executor`, `concurrency`, `private_queue`, `queues` | Working directory, standalone mode, supported executors and scheduling limits. `executor` contains all of them by default: see [Choose what an agent supports](agent-ephemeral.md#choose-what-an-agent-supports). |
 | `upload_speed_limit`, `download_speed_limit`, `upload_chunk_size`, `transfer_mode`, `transfer_compression` | Transfer throttling and format. |
 | `health_check_exec`, `health_check_clean_path`, `pre_task_hook_exec` | Agent maintenance and commands executed before tasks. |
 | `docker_endpoint`, `docker_keepimg`, `docker_privileged`, `docker_in_docker`, `docker_in_docker_endpoint`, `docker_caps`, `docker_caps_drop`, `cache_registry`, `default_task_quota` | Docker connection, permissions, cache and executor disk settings. |
 | `lxd_endpoint`, `lxd_config_dir`, `lxd_disable_local`, `lxd_excluded_remotes`, `lxd_profiles`, `lxd_ephemeral_containers`, `lxd_cache_registry` | Connection, remotes, profiles and instance behavior shared by the LXD 6 and Incus executors. |
 | `ssh_config_dir`, `ssh_config_key`, `ssh_default_remote` | Directory containing the SSH remotes file, optional encryption key and default remote name. |
 | `ssh_build_path` | Fallback workspace base on SSH hosts. Defaults to `/var/tmp/mottainai`. A remote's `options.mottainai_remote_tpath` takes precedence. |
-| `ssh_shell`, `ssh_keep_workdir` | Remote shell and workspace retention for debugging. Defaults are `/bin/sh` and `false`. See [SSH task workspaces](agent-ephemeral.md#ssh-task-workspaces). |
+| `ssh_shell`, `ssh_keep_workdir` | Remote shell and workspace retention for debugging. Defaults are `/bin/sh` and `false`. See [SSH task workspaces](agents/ssh.md#what-to-expect). |
+| `pawaanpu_config_dir`, `pawaanpu_default_runtime`, `pawaanpu_keep_workspace` | Directory containing the `config.yml` of the Pawaanpu runtimes (default `/srv/mottainai/pawaanpu/`), default runtime name and workspace retention for debugging (default `false`). See [Pawaanpu runtimes](agents/pawaanpu.md). |
 | `kubeconfig`, `kube_namespace`, `kube_storageclass`, `kube_droplet_image` | Legacy Kubernetes settings. See [repository workflow executors](../usage/repositories.md) for current deployment and external CI integrations. |

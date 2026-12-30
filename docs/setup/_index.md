@@ -17,9 +17,9 @@ Start the server API, then deploy the [dashboard](dockercompose.md) and connect 
 
 On Macaroni OS, enable the Mottainai package repository for your system, refresh its index and install the components you need.
 
-```bash
-anise repo update
-anise install dev-util/mottainai-server dev-util/mottainai-cli
+```console
+$> anise repo update
+$> anise install dev-util/mottainai-server dev-util/mottainai-cli
 ```
 
 On an execution host, install `dev-util/mottainai-agent` with Anise and follow [Agents and schedulers](agent-ephemeral.md) to register it. Use [the same configuration keys](configuration.md) for a package-based deployment.
@@ -30,8 +30,8 @@ On an execution host, install `dev-util/mottainai-agent` with Anise and follow [
 
 With Go 1.26 or newer, run `make build` in the server repository to build the server, CLI, agent, scheduler, exporter and importer. Prepare a local configuration from the sample.
 
-```bash
-cp contrib/config/mottainai-server.yaml.example mottainai-server.yaml
+```console
+$> cp contrib/config/mottainai-server.yaml.example mottainai-server.yaml
 ```
 
 Check the directory paths from the sample and give the process permission to write to them. To start from an empty YAML file, [configure your database](configuration.md#metadata-database) and [file backend](file-storage.md) first. MongoDB is the default metadata engine. ArangoDB is also supported. The database and file backend are independent choices.
@@ -69,8 +69,8 @@ Create the first superadmin by running this service with `daemon --setup-admin-u
 
 Provide `MOTTAINAI_ADMIN_USER`, `MOTTAINAI_ADMIN_EMAIL` and `MOTTAINAI_ADMIN_PASS` in the process environment, then run the server with the bootstrap flag. The following example uses a binary built from source.
 
-```bash
-./mottainai-server --config ./mottainai-server.yaml daemon --setup-admin-user
+```console
+$> ./mottainai-server --config ./mottainai-server.yaml daemon --setup-admin-user
 ```
 
 For unattended startup you can instead set `MOTTAINAI_ADMIN_PASS_FILE` to a password file encrypted with lxd-compose and supply its key via `MOTTAINAI_ADMIN_PASS_KEY` or `MOTTAINAI_ADMIN_PASS_KEY_FILE`. The bootstrap uses a database lock and creates the account only when no superadmin exists.

@@ -13,9 +13,9 @@
     try { if (localStorage.getItem("mottainai-docs-theme") === "light") theme = "light"; } catch {}
     document.documentElement.dataset.theme = theme;
   </script>
-  <link rel="stylesheet" href="{{ "stylesheets/console.css" | relURL }}">
-  <script src="{{ "scripts/console.js" | relURL }}" defer></script>
-  {{ if .IsHome }}<script src="{{ "scripts/pipeline.js" | relURL }}" defer></script>{{ end }}
+  <link rel="stylesheet" href="{{ partial "asset.html" "stylesheets/console.css" }}">
+  <script src="{{ partial "asset.html" "scripts/console.js" }}" defer></script>
+  {{ if .IsHome }}<script src="{{ partial "asset.html" "scripts/pipeline.js" }}" defer></script>{{ end }}
 </head>
 <body{{ if .IsHome }} class="landing"{{ end }}>
   <div class="particle-field page-particles" aria-hidden="true"></div>
@@ -29,10 +29,11 @@
         Mottainai CI
       </a>
       <div class="header-actions">
-        <a class="top-link" href="{{ relref . "/documentation" }}"{{ if eq .Path "/documentation" }} aria-current="page"{{ end }}>Documentation</a>
+        <a class="top-link" href="{{ relref . "/documentation" }}"{{ if eq .Path "/documentation" }} aria-current="page"{{ else if not (or .IsHome (eq .Path "/donations") (eq (partial "section.html" .) "pawaanpu")) }} aria-current="true"{{ end }}>Mottainai CI Tools</a>
+        <a class="top-link" href="{{ relref . "/pawaanpu" }}"{{ if eq (partial "section.html" .) "pawaanpu" }} aria-current="{{ cond (eq .Path "/pawaanpu") "page" "true" }}"{{ end }}>Pawaanpu</a>
         <a class="top-link" href="{{ relref . "/donations" }}"{{ if eq .Path "/donations" }} aria-current="page"{{ end }}>Donations</a>
         <button type="button" id="search-open" class="header-button">Search</button>
-        <button type="button" id="theme-toggle" class="header-button" aria-pressed="false">Dark theme</button>
+        <button type="button" id="theme-toggle" class="header-button">Light theme</button>
         <a class="repository" href="{{ .Site.Params.repository }}">GitHub</a>
       </div>
     </div>

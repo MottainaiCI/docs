@@ -15,9 +15,9 @@ The run uses the owner's permissions on the project's namespaces, storage and se
 
 Disabled launchers cannot run. Tasks receive `MOTTAINAI_LAUNCHER`, `MOTTAINAI_LAUNCHER_RUN` and `MOTTAINAI_LAUNCHER_USER` to identify the launch.
 
-```bash
-mottainai-cli launcher create acme "Build web" --project web --task build.yaml --grant project:web:write
-mottainai-cli launcher run acme "Build web"
-mottainai-cli launcher runs acme "Build web"
-mottainai-cli launcher update acme "Build web" --owner alex
+```console
+$> mottainai-cli launcher create acme "Build web" --project web --task build.yaml --grant project:web:write
+$> mottainai-cli launcher run acme "Build web"
+$> mottainai-cli launcher runs acme "Build web"
+$> mottainai-cli launcher update acme "Build web" --owner alex
 ```

@@ -55,8 +55,48 @@ weight = 30
 
 [[menus.main]]
 parent = 'install'
-pageRef = '/setup/operations'
+pageRef = '/setup/agents'
+weight = 35
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/docker'
+weight = 36
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/lxd-incus'
+weight = 37
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/ssh'
+weight = 38
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/pawaanpu'
+weight = 39
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/pawaanpu-vm'
 weight = 40
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/agents/repository-tools'
+weight = 41
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/operations'
+weight = 45
+
+[[menus.main]]
+parent = 'install'
+pageRef = '/setup/logs'
+weight = 46
 
 [[menus.main]]
 parent = 'install'
@@ -90,6 +130,11 @@ weight = 40
 
 [[menus.main]]
 parent = 'workspace'
+pageRef = '/usage/dashboard'
+weight = 5
+
+[[menus.main]]
+parent = 'workspace'
 pageRef = '/usage/workspace'
 weight = 10
 
@@ -97,6 +142,12 @@ weight = 10
 parent = 'workspace'
 pageRef = '/usage/accounts'
 weight = 20
+
+[[menus.main]]
+name = 'CLI and TUI (mottainai-cli)'
+parent = 'workspace'
+pageRef = '/usage/cli'
+weight = 30
 
 [[menus.main]]
 name = 'Run workloads'
@@ -159,9 +210,301 @@ pageRef = '/usage/transfers'
 weight = 50
 
 [[menus.main]]
-pageRef = '/usage/cli'
-weight = 70
-
-[[menus.main]]
 pageRef = '/donations'
 weight = 80
+
+# Pawaanpu is a separate product: its pages have their own menu.
+[[menus.pawaanpu]]
+name = 'Overview'
+pageRef = '/pawaanpu'
+weight = 10
+
+[[menus.pawaanpu]]
+pageRef = '/pawaanpu/architecture'
+weight = 20
+
+[[menus.pawaanpu]]
+name = 'Getting started'
+identifier = 'start'
+weight = 30
+
+[[menus.pawaanpu]]
+name = 'Choose a use case'
+parent = 'start'
+pageRef = '/pawaanpu/getting-started'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/first-node'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/first-build'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/virtual-machine'
+weight = 32
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/virtual-machine-tcp'
+weight = 34
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/install-packages'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/update-profiles'
+weight = 41
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/network-nat'
+weight = 60
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/incus-container'
+weight = 45
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/another-architecture'
+weight = 50
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/local-user'
+weight = 70
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/https-token'
+weight = 80
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/oidc'
+weight = 90
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/oidc-demo'
+weight = 91
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/hostd'
+weight = 102
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/vm-flavors'
+weight = 102
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/persistent-vms'
+weight = 103
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/relay'
+weight = 104
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/tunnel'
+weight = 105
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/gateway'
+weight = 106
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/gateway-hostd'
+weight = 106
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/events'
+weight = 107
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/mottainai-ci'
+weight = 110
+
+[[menus.pawaanpu]]
+name = 'Other use cases'
+identifier = 'cases'
+weight = 37
+
+[[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases/test-iso'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases/macaroni-iso'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases/rhel-image'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'cases'
+pageRef = '/pawaanpu/use-cases/ubuntu-image'
+weight = 50
+
+[[menus.pawaanpu]]
+name = 'AI clients (MCP)'
+identifier = 'ai'
+weight = 35
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/claude-code'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/codex'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/opencode'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/pi'
+weight = 50
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/ollama'
+weight = 60
+
+[[menus.pawaanpu]]
+parent = 'ai'
+pageRef = '/pawaanpu/getting-started/ai-client/profiles'
+weight = 70
+
+[[menus.pawaanpu]]
+name = 'Operate a node'
+identifier = 'operate'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/setup'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/build'
+weight = 15
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/logs'
+weight = 60
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/access'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/isolation'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/proxy'
+weight = 31
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/company-proxy'
+weight = 31
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/rootfs'
+weight = 32
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/secrets'
+weight = 35
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/virtual-machines'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'operate'
+pageRef = '/pawaanpu/remote'
+weight = 50
+
+[[menus.pawaanpu]]
+name = 'Clients and integrations'
+identifier = 'clients'
+weight = 50
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/cli'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/profiles'
+weight = 12
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/gateway'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/mcp'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/events'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/sdk'
+weight = 50

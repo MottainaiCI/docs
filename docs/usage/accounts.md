@@ -28,10 +28,10 @@ Open **API tokens → New token**. Choose a personal, organization or project sc
 
 A scoped token acts inside its organization or project with the owner's permissions and omits superadmin access. Read-only tokens accept `GET`, `HEAD` and `OPTIONS`. The console shows status, expiration and last use. Renewing a token extends its validity without changing the key. The server applies `web.token_default_ttl` and `web.token_max_ttl` when configured.
 
-```bash
-mottainai-cli token create --name ci --org acme --project web --access read --expires 90d
-mottainai-cli token list
-mottainai-cli token renew TOKEN_ID --expires 30d
+```console
+$> mottainai-cli token create --name ci --org acme --project web --access read --expires 90d
+$> mottainai-cli token list
+$> mottainai-cli token renew TOKEN_ID --expires 30d
 ```
 
 For raw API requests, send `Authorization: token <key>`. To register a worker, use an [agent token](../setup/agent-ephemeral.md#register-an-agent).

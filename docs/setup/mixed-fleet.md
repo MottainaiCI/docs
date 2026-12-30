@@ -2,7 +2,7 @@
 title: "ARM and AMD64 fleet examples"
 ---
 
-One organization can route builds, tests and packaging across multiple architectures. The queue names below express a routing policy that you configure. Keep names consistent between the task definition, the scheduler's monitored queues and the agents' effective queue configuration.
+One organization can route builds, tests and packaging across multiple architectures. The queue names below express a routing policy that you configure. The scheduler already skips agents that [don't support the type of a task](agent-ephemeral.md#choose-what-an-agent-supports), so queues only need to express choices such as the architecture. Keep names consistent between the task definition, the scheduler's monitored queues and the agents' effective queue configuration.
 
 ## Native builds and distribution checks
 
@@ -126,9 +126,11 @@ agent:
   ssh_config_dir: /etc/mottainai/ssh
 ```
 
-In `/etc/mottainai/ssh/config.yml`, use the hostname and dedicated execution account of your lab device. Give that account write access to the configured remote workspace base.
+In `/etc/mottainai/ssh/config.yml`, use the hostname and dedicated execution account of your lab device. Give that account write access to the configured remote workspace base. The [SSH setup](agents/ssh.md) explains each step, including how to record the key of the host.
 
 ```yaml
+host_key_check: strict
+known_hosts: /etc/mottainai/ssh/known_hosts
 remotes:
   arm-lab:
     host: arm-lab.example.org

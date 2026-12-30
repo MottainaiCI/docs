@@ -4,12 +4,42 @@ title: "CLI and TUI"
 
 Use `mottainai-cli` from the server build. Point it at the server base URL, including any application prefix. Create a token from **API tokens** in the [console](accounts.md#user-api-tokens).
 
-```bash
-mottainai-cli profile create work https://ci.example.org "$MCI_TOKEN"
-mottainai-cli -p work project tasks acme web
+```console
+$> mottainai-cli profile create work https://ci.example.org "$MCI_TOKEN"
+$> mottainai-cli -p work project tasks acme web
 ```
 
-For a single invocation, use `--master` (`-m`) and `--apikey` (`-k`). Use `profile list` to find configured profiles and `profile remove` to delete one. Treat the profile containing the API key as a credential.
+For a single invocation, use `--master` (`-m`) and `--apikey` (`-k`).
+
+## Profiles
+
+A profile saves the URL of a server and your API key under a name. Create one for each server or account:
+
+```console
+$> mottainai-cli profile create work https://ci.example.org "$MCI_TOKEN"
+$> mottainai-cli profile create lab http://lab.example.org:9090 "$LAB_TOKEN"
+$> mottainai-cli -p work task list
+$> mottainai-cli profile remove lab
+```
+
+To use the same profile for the whole terminal session, run `export MOTTAINAI_CLI_PROFILE=work`. In the TUI, `:ctx` changes profile.
+
+- **Names.** Uppercase and lowercase letters are the same: `-p Work` and `-p work` select the same profile. The file and `profile list` show the names in lowercase.
+- **Precedence.** `--master` and `--apikey` override the profile. If the profile doesn't exist, the command stops with an error and doesn't contact any server:
+
+```console
+$> mottainai-cli -p nope task list
+ERROR: profile nope not found: see mottainai-cli profile list
+```
+
+- **File.** The profiles are in `~/.config/mottainai/mcli-profiles.yml`. A file `.mottainai/mcli-profiles.yml` in the current directory is used instead, if it exists.
+- **API key.** The file contains the key in plain text, and `profile list` prints it. Only you can read the file. Earlier versions created it readable by everyone: `profile create` and `profile remove` correct it, or run this command:
+
+```console
+$> chmod 600 ~/.config/mottainai/mcli-profiles.yml
+```
+
+`pawaanpuctl` has its own [connection profiles](../pawaanpu/profiles.md).
 
 ## Common operations
 
@@ -35,9 +65,9 @@ For an existing task, use `task attach TASK_ID` to follow its output, `task moni
 
 ## Monitor from a terminal
 
-```bash
-mottainai-cli -p work tui tasks running --org acme
-mottainai-cli -p work tui --readonly --refresh 10s
+```console
+$> mottainai-cli -p work tui tasks running --org acme
+$> mottainai-cli -p work tui --readonly --refresh 10s
 ```
 
 Use `:ctx` to switch saved profiles and `:org` to switch organization. Press `0` for all organizations. Resource commands include `:tasks`, `:pipelines`, `:launchers`, `:nodes`, `:queues`, `:projects`, `:namespaces`, `:storages`, `:schedulers` and `:instances`. Open `:pulse` for execution rates, daily results and infrastructure status.

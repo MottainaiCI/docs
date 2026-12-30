@@ -10,8 +10,8 @@ Paginated directories and histories return `items`, `total`, `page` and `page_si
 
 The suggestion routes return arrays ordered by name. Use `q` for a case-insensitive prefix and `limit` to change the result count from the default of 10, up to 50. User suggestions match username prefixes and also email prefixes for superadmins.
 
-```bash
-curl -fsS -H "Authorization: token ${MOTTAINAI_API_TOKEN}" \
+```console
+$> curl -fsS -H "Authorization: token ${MOTTAINAI_API_TOKEN}" \
   https://ci.example.org/api/v1/orgs/acme/projects/web/tasks
 ```
 

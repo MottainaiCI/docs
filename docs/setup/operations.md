@@ -16,8 +16,8 @@ Open **Instances** as a superadmin to see process status, version, host, service
 
 At startup each instance compares its storage layout with the configurations of other running instances. Differences appear in the logs and in **Storage warnings** on the instance detail page. The comparison covers backend names, types, paths, S3 endpoints, buckets and prefixes. Review reported differences against the intended deployment. Different mount paths can refer to the same shared filesystem.
 
-```bash
-mottainai-cli instance list -o wide
+```console
+$> mottainai-cli instance list -o wide
 ```
 
 ## Statistics
@@ -26,8 +26,8 @@ Open **Statistics** to inspect your own tasks, managed organizations or the plat
 
 The default range is 30 days and the maximum is 366 days. The CLI and API accept `YYYY-MM-DD` dates. Superadmins can refresh daily statistics using `POST /api/v1/stats/daily/refresh`.
 
-```bash
-mottainai-cli stats daily --from 2026-11-01 --to 2026-11-30
+```console
+$> mottainai-cli stats daily --from 2026-11-01 --to 2026-11-30
 ```
 
 ## Audit trail
@@ -38,10 +38,10 @@ The append-only trail records signed-in API operations that change server state,
 
 Filter by source, action, resource type or ID, task ID or free-text search. For organization and platform-wide queries, the user filter accepts a username or ID. Entries are paginated newest first. Select **Details** to see the actor, organization and project, HTTP status, captured request fields and response metadata. The server redacts sensitive values and skips upload bodies.
 
-```bash
-mottainai-cli audit --action namespace.tag
-mottainai-cli org audit acme --source task --page 2
-mottainai-cli org audit acme --user-id alice --action launcher.run
+```console
+$> mottainai-cli audit --action namespace.tag
+$> mottainai-cli org audit acme --source task --page 2
+$> mottainai-cli org audit acme --user-id alice --action launcher.run
 ```
 
 To remove events older than 180 days, enable retention on one server instance connected to the audit database. The default configuration keeps all events.
@@ -52,6 +52,10 @@ audit:
   retention_days: 180
   cleanup_interval: 1h
 ```
+
+## Log files and rotation
+
+The daemons write their logs on standard output or in a file, and open the file again on SIGHUP. See [Logs and rotation](logs.md).
 
 ## File backends
 

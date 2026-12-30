@@ -20,7 +20,7 @@ agent:
   concurrency: 1
 ```
 
-Start the process with `mottainai-agent --config ./mottainai-agent.yaml agent`. An alternative to `token_file` is `MOTTAINAI_AGENT__TOKEN`. The agent registers itself and appears in **Nodes**. Persist the node ID file across restarts for a stable registration. Use a separate ID file for each agent on the same host. For ephemeral containers, mount a token file and choose whether to persist the node ID with the agent.
+Start the process with `mottainai-agent --config ./mottainai-agent.yaml agent`. An alternative to `token_file` is the variable `MOTTAINAI_AGENT__TOKEN`. The agent registers itself and appears in **Nodes**. Persist the node ID file across restarts for a stable registration. Use a separate ID file for each agent on the same host. For ephemeral containers, mount a token file and choose whether to persist the node ID with the agent.
 
 The new server authenticates agents with organization tokens. Replace legacy `agent.api_key` and `agent.agent_key` credentials when migrating. Agent tokens are separate from user and scheduler API tokens. Revoke a token to stop it authenticating on the next request, or delete it to remove its node registrations as well.
 
@@ -32,52 +32,101 @@ An organization owns its queues. During dispatch, the scheduler matches the task
 - Use **Nodes** or **Agent tokens** to set queue limits and maximum concurrency. The effective precedence is node override, then token override, then agent configuration. Changes apply on the next keepalive.
 - On an agent token, use **Edit projects** to limit its nodes to selected projects. **Clear project override** allows all projects in the organization again.
 
+A queue is created with its first task, or in advance from **Queues**. Give agents that do the same work the same queue names.
+
+## Queues and remotes
+
+A task can name both a queue and a remote. They answer different questions:
+
+- **`queue`** chooses the agent. The scheduler gives the task to an agent that serves the queue and has a free slot.
+- **`remote`** chooses the machine that this agent uses. For `pawaanpu` and `pawaanpu-vm` tasks it's a runtime, and for `ssh` tasks an SSH remote. The name is defined in the files of the agent.
+
+{{< flow "From the task to the machine" >}}
+- title: "Task"
+  detail: "queue: builds, remote: build1"
+- title: "Scheduler → queue"
+  detail: Looks for a free agent.
+  nodes:
+    - "It checks organization, project, task type and free slots."
+    - "It doesn't read remote."
+- title: "Agent → remote"
+  detail: Looks for build1 in its own files.
+  nodes:
+    - "Found: it connects to the machine."
+    - "Not found: the task fails."
+{{< /flow >}}
+
+The scheduler doesn't compare the remote with the agents, and a task that fails for this reason isn't given to another agent. For example, here two agents serve the same queue but know different runtimes:
+
+| Agent | Queues | Runtimes |
+| --- | --- | --- |
+| `builder-01` | `builds: 2` | `build1` |
+| `builder-02` | `builds: 2` | `build2` |
+
+Four tasks with `queue: builds` and `remote: build1` can end like this:
+
+| Task | Agent | Result |
+| --- | --- | --- |
+| Unit tests 1 | `builder-02` | `pawaanpu runtime build1 not defined on the agent` |
+| Unit tests 2 | `builder-02` | `pawaanpu runtime build1 not defined on the agent` |
+| Unit tests 3 | `builder-01` | `Built on x86_64` |
+| Unit tests 4 | `builder-01` | `Built on x86_64` |
+
+There are two ways to avoid it:
+
+- **Same queue, same remotes.** All the agents that serve `builds` define `build1`. Use this to share the load between agents.
+- **One queue for each group of machines.** `builder-01` serves `build1-tasks` and `builder-02` serves `build2-tasks`. Use this when each agent reaches different machines.
+
+Two more points to plan for:
+
+- **Limits belong to the agent, not to the machine.** With `builds: 2` on two agents that both define `build1`, that machine can receive four tasks together. Two queues that lead to the same remote also add up, within the `concurrency` of the agent.
+- **Without `remote`,** the agent uses its own default. The same task can then run on different machines, according to the agent that takes it.
+
+**Agent remotes** in the dashboard shows which agent knows each remote. It's only informative.
+
 ## Register a scheduler
 
 An organization manager creates a read-write API token scoped to the organization:
 
-```bash
-mottainai-cli token create --org acme --name scheduler --expires 90d
+```console
+$> mottainai-cli token create --org acme --name scheduler --expires 90d
 ```
 
-Set `scheduler.api_key` in the scheduler config or pass it as `MOTTAINAI_SCHED__SCHEDULER__API_KEY`. Configure `web.application_url` and start `mottainai-scheduler --config ./mottainai-scheduler.yaml daemon`. The scheduler takes its organization from the token. Set a distinct `scheduler.id` for each process if they share a hostname.
+Set `scheduler.api_key` in the scheduler config or pass it as `MOTTAINAI_SCHEDULER__API_KEY`. Configure `web.application_url` and start `mottainai-scheduler --config ./mottainai-scheduler.yaml daemon`. The scheduler takes its organization from the token. Set a distinct `scheduler.id` for each process if they share a hostname.
 
 In **Schedulers**, inspect configured and monitored queues and agent counts. Managers can override monitored and excluded queues or restore the configuration. The scheduler applies changes at its next heartbeat, normally every 30 seconds.
 
 ## Executors
 
-| Task type | Agent setup |
+An executor runs one type of task. Each has its own setup, with a complete example:
+
+| Task type | Setup |
 | --- | --- |
-| `docker` | Enable Docker and configure `agent.docker_endpoint`. The task's image selects the container image. |
-| `lxd` | Use the LXD 6 backend. Configure the local socket or remotes, profiles and image caching as needed. |
-| `incus` | Use the Incus backend. The agent uses the same `lxd_*` configuration keys for endpoints, client config, profiles and caching. |
-| `ssh` | Enable SSH, set `agent.ssh_config_dir` and define remotes in its `config.yml` using the ssh-compose format. The task's **SSH remote** field maps to `remote`. If omitted, the agent uses `ssh_default_remote` or the file's `default-remote`. |
-| `opentofu`, `lxd-compose`, `ssh-compose`, `gitlab`, `argo` | Use these executors for [repository workflows](../usage/repositories.md). Enable the executor on workers that can reach its backend and configure the required tooling and credentials. |
+| `docker` | [Docker](agents/docker.md) |
+| `lxd`, `incus` | [LXD and Incus containers](agents/lxd-incus.md) |
+| `lxd-vm`, `incus-vm` | [LXD and Incus virtual machines](agents/lxd-incus.md#run-tasks-in-virtual-machines) |
+| `ssh` | [Existing machines over SSH](agents/ssh.md) |
+| `pawaanpu` | [Existing machines with Pawaanpu](agents/pawaanpu.md) |
+| `pawaanpu-vm` | [Disposable virtual machines with Pawaanpu](agents/pawaanpu-vm.md) |
+| `opentofu`, `lxd-compose`, `ssh-compose`, `gitlab`, `argo` | [Repository tools](agents/repository-tools.md) |
 
-When `agent.executor` is set, include each backend the worker should run. For example, use `executor: [incus]` and an Incus client configuration directory in `lxd_config_dir` for a dedicated Incus worker. With an empty executor list, the default handler includes both LXD and Incus. See the [Incus task example](../usage/tasksandpipelines.md#incus).
+### Choose what an agent supports
 
-### SSH task workspaces
-
-The agent prepares files locally under `agent.build_path` and uses SFTP to stage them on the remote. The remote workspace is `<base>/<task-id>`. Set `options.mottainai_remote_tpath` on a remote to override `agent.ssh_build_path` for that host. The default remote base is `/var/tmp/mottainai`. Use an absolute path other than `/` where the execution account can create and remove task directories.
+`agent.executor` lists the task types that the agent runs. By default it contains all of them, including those that the host may not support, such as virtual machines. List only the types that this agent can run:
 
 ```yaml
-remotes:
-  builder1:
-    host: builder1.example.org
-    user: mottainai
-    auth_type: publickey
-    privatekey_file: /etc/mottainai/ssh/id_ed25519
-    options:
-      mottainai_remote_tpath: /srv/mottainai/tasks
+agent:
+  executor: [docker, incus, incus-vm, pawaanpu-vm]
+  queues:
+    containers: 4
+    vms: 1
 ```
 
-The agent sends the script and environment to the shell over SSH and copies artefacts back over SFTP before uploading them to the server. It removes the workspace after execution by default. Set `agent.ssh_keep_workdir: true` to retain the workspace for debugging. The agent still removes staged secret files during cleanup. The SSH configuration can be encrypted with `agent.ssh_config_key`. The bundled SSH library does not verify remote host keys, so use this executor on trusted networks.
+With an empty list, the agent doesn't start. It sends the listed types to the server, and `mottainai-cli org nodes show` displays them. The dashboard shows them under **Nodes**.
 
-An agent with the SSH executor enabled reports its configured remote names and endpoint metadata on registration, including the effective workspace base (`tpath`). Organization members can browse **Agent remotes** or open an individual agent to see its remotes. The inventory excludes credentials. Restart the agent to refresh its entries after changing the SSH configuration. The task form uses the inventory to suggest remote names. Queue and project assignment still control which worker receives the task, so use a queue whose eligible workers can reach the selected remote.
+The scheduler assigns a task only to an agent that supports its type, serves its queue and allows its project. If no agent does, the task stays in the queue and the scheduler logs the reason. Queues remain the way to choose between agents that support the same type, for example by architecture, and to limit how many tasks run together.
 
-```bash
-mottainai-cli org nodes remotes acme --name builder1
-```
+Agents from earlier versions that don't report their types receive every type except those with a virtual machine. Update them, or set their `executor` list.
 
 ## Network topology
 
@@ -98,7 +147,7 @@ Agents and schedulers initiate HTTP requests to the server URL in their configur
     - Files → local directories or S3-compatible HTTPS endpoint.
 {{< /flow >}}
 
-Mottainai persists queues through its metadata database. Operational traffic uses the REST endpoints below. The Docker executor ordinarily uses the Docker API over its Unix socket. LXD and Incus use a local Unix socket or an HTTPS remote. SSH tasks use SSH for commands and SFTP for file copies. External CI executors use the GitLab or Argo API to start and monitor runs. In each case, the agent-to-server connection remains HTTP(S). See the [architecture diagram](../general.md).
+Mottainai persists queues through its metadata database. Operational traffic uses the REST endpoints below. The Docker executor ordinarily uses the Docker API over its Unix socket. LXD and Incus use a local Unix socket or an HTTPS remote. SSH tasks use SSH for commands and SFTP for file copies. Pawaanpu tasks use gRPC on three connections (control, data and events) over vsock, TCP or a Unix socket. External CI executors use the GitLab or Argo API to start and monitor runs. In each case, the agent-to-server connection remains HTTP(S). See the [architecture diagram](../general.md).
 
 ## Agent to server
 
@@ -125,7 +174,7 @@ During execution the agent uses task update and log-output endpoints and sends a
 
 ## Scheduler to server
 
-The scheduler sends a read-write organization-scoped API token in `Authorization: token <key>`. The heartbeat and scheduling cycles are separate. Registration starts with a heartbeat, normally repeated every 30 seconds. The scheduling loop polls for work every five seconds by default. Change these intervals with `scheduler.heartbeat_sec` and `scheduler.schedule_timer_sec`.
+The scheduler sends a read-write organization-scoped API token in `Authorization: token <key>`. The heartbeat and scheduling cycles are separate. Registration starts with a heartbeat, normally repeated every 30 seconds. The scheduling loop polls for work every five seconds by default. Change these intervals with `scheduler.heartbeat_sec` and `scheduler.schedule_timer_sec`. It reads the list of the agents at startup and then every ten minutes, so a new agent can wait that long before its first task. Lower `scheduler.sync_nodes_sec` to shorten the wait, or restart the scheduler.
 
 {{< flow "Scheduler polling and assignment over HTTP(S)" >}}
 - title: Heartbeat
@@ -135,7 +184,7 @@ The scheduler sends a read-write organization-scoped API token in `Authorization
 - title: Inspect work
   detail: "Scheduler → API: GET /api/v1/queues, /api/v1/nodes and /api/v1/nodequeues."
   nodes:
-    - Match organization, queue, available capacity and project eligibility.
+    - Match organization, queue, available capacity, project eligibility and supported task type.
 - title: Assign a task
   detail: "Scheduler → API: PUT /api/v1/nodequeues/tasks/{queue}/{tid}."
   nodes:
@@ -163,6 +212,6 @@ The scheduler advances pipelines as tasks finish. It releases DAG steps after th
   detail: The agent reports the result, uploads output and removes its assignment.
 {{< /flow >}}
 
-When a task remains waiting, compare its organization and project with the node and agent token, then check the scheduler's monitored queues, the effective queue limits and the worker's executor settings. See [ARM and AMD64 fleet examples](mixed-fleet.md) for a concrete queue and agent layout, and the [REST API reference](api.md#agent-tokens-nodes-queues-and-schedulers) for the routes operators and workers use.
+When a task remains waiting, compare its organization and project with the node and agent token, then check the scheduler's monitored queues, the effective queue limits and the executors that the agent reports under **Nodes**. See [ARM and AMD64 fleet examples](mixed-fleet.md) for a concrete queue and agent layout, and the [REST API reference](api.md#agent-tokens-nodes-queues-and-schedulers) for the routes operators and workers use.
 
 Tasks without a queue use `system.tasks.default_queue` or `general`. Non-standalone agents can accept work from that default queue using their concurrency as the slot limit. Choose explicit queues when a workload needs a specific architecture or executor.

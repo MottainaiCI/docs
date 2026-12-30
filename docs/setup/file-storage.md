@@ -92,10 +92,10 @@ In this example, provision the S3 bucket and set the backend's `access_key` and 
 
 As a superadmin, open **Organization → Namespace backends → Configure backends** to select the allowed backends and the organization's default. An organization without a policy uses the platform backend, called `default`. Changes to the policy apply to new namespaces. Use [migration](../usage/namespace.md#migrate-a-namespace) to move an existing namespace.
 
-```bash
-mottainai-cli namespace backends
-mottainai-cli org namespace-backends acme --set default --set releases --default default
-mottainai-cli org namespace-backends acme
+```console
+$> mottainai-cli namespace backends
+$> mottainai-cli org namespace-backends acme --set default --set releases --default default
+$> mottainai-cli org namespace-backends acme
 ```
 
 On the same backend, tag, append, sync and clone use backend-side copies where available. Copies between backends stream through the server. With additional backends, use application quotas to account for files across backends. Filesystem quota providers apply to directories on the default backend.
@@ -116,7 +116,7 @@ Dedicated buckets remain attached to their namespace. To move their contents, cr
 
 Namespaces, storage and task artefacts support symbolic links to relative targets inside the same resource. The `dir` backend uses filesystem links. The S3 backend stores an empty object with the target in its `x-amz-meta-symlink` metadata. Inventory and archive operations preserve the link itself. Archive imports skip entries whose link targets escape the resource.
 
-The file server returns HTTP 302 with `X-Mottainai-Symlink` and checks access again when the client requests the target URL. List endpoints with `?details=true` expose the link target alongside each entry's path and size so agents and CLI clients can recreate links locally.
+The file server returns HTTP 302 with `X-Mottainai-Symlink` and checks access again when the client requests the target URL. List endpoints with `?details=true` expose the link target alongside each entry's path and size so agents and CLI clients can recreate links locally. Tasks don't receive the links of a storage: [create them in the script](../usage/storage.md#symbolic-links-in-tasks).
 
 ## Quotas
 
@@ -159,11 +159,11 @@ Organization managers can inspect area usage from **Organizations → your organ
 
 Use these CLI commands to inspect and set limits.
 
-```bash
-mottainai-cli org quotas list acme
-mottainai-cli org quotas set acme namespaces 200G
-mottainai-cli namespace --org acme --project web quota show releases
-mottainai-cli namespace --org acme --project web quota set releases 10G
+```console
+$> mottainai-cli org quotas list acme
+$> mottainai-cli org quotas set acme namespaces 200G
+$> mottainai-cli namespace --org acme --project web quota show releases
+$> mottainai-cli namespace --org acme --project web quota set releases 10G
 ```
 
 ## Publish behind a CDN

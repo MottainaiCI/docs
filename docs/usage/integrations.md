@@ -98,10 +98,10 @@ The agent receives a repository-scoped read token for checkout and Mottainai pub
 
 Mottainai generates the webhook secret and creates the webhook when you save the mapping. Removing a mapping removes its webhook. A repository rename preserves the mapping through the forge's repository ID. The integration publishes commit statuses using the access token. **Manage provider token** opens the forge's token settings, and **Edit** rotates stored credentials. For Gitea and Forgejo, put the Mottainai hostname in the forge's `[webhook] ALLOWED_HOST_LIST` when Mottainai is reachable only on a private address.
 
-```bash
-mottainai-cli org integrations create acme forgejo --set url=https://codeberg.org --set-file token=forgejo.token
-mottainai-cli org integrations connections acme forgejo INTEGRATION_ID
-mottainai-cli org integrations map acme forgejo INTEGRATION_ID acme-git acme-git/site=web
+```console
+$> mottainai-cli org integrations create acme forgejo --set url=https://codeberg.org --set-file token=forgejo.token
+$> mottainai-cli org integrations connections acme forgejo INTEGRATION_ID
+$> mottainai-cli org integrations map acme forgejo INTEGRATION_ID acme-git acme-git/site=web
 ```
 
 In the final command, `acme-git` is the namespace and `web` is the Mottainai project. Use the numeric namespace ID shown by `connections` for GitLab, including subgroups.

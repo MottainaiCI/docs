@@ -4,10 +4,10 @@ title: "Dashboard and proxy"
 
 The dashboard is a separate application. From the dashboard checkout, use Node.js 24 LTS and run:
 
-```bash
-npm ci
-npm run build
-API_URL=http://127.0.0.1:9090 npm start
+```console
+$> npm ci
+$> npm run build
+$> API_URL=http://127.0.0.1:9090 npm start
 ```
 
 Open <http://localhost:3000/>. For development, run `API_URL=http://127.0.0.1:9090 npm run dev` and open <http://127.0.0.1:30000/>. The production proxy serves `build/` and forwards API and file requests to the configured server. Include the server's base path in `API_URL` when it runs under one.
@@ -16,8 +16,8 @@ Open <http://localhost:3000/>. For development, run `API_URL=http://127.0.0.1:90
 
 Build the dashboard image from its checkout:
 
-```bash
-docker build -t mottainai-dashboard .
+```console
+$> docker build -t mottainai-dashboard .
 ```
 
 Add the dashboard to the same Compose project as the server. In this example the API service is named `mottainai`:
@@ -52,3 +52,5 @@ Use a server image that supports `daemon`. If an existing Compose file uses `com
 | `STATIC_DIR` | Override the directory containing the built UI. |
 | `USE_SSL`, `PRIVATE_KEYFILE`, `CERT_FILE` | Enable HTTPS on the Node proxy and provide its PEM key and certificate. |
 | `INSECURE` | Disable upstream TLS certificate verification when explicitly set to `true`. |
+
+To learn how to use it, take the [tour of the dashboard](../usage/dashboard.md).

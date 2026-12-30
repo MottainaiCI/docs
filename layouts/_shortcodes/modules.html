@@ -1,0 +1,69 @@
+{{- /* Modules on a grid. YAML: columns, zones (list of {title, at: [column, row, last column, last row]}),
+nodes (list of {id, title, detail: [lines], at: [column, row], main}) and edges (list of {from, to, text, both}).
+An edge connects two nodes of the same row or column, or goes through the space under the first row. */ -}}
+{{- $d := .Inner | transform.Unmarshal -}}
+{{- $width := 800.0 -}}{{- $gapX := 44.0 -}}{{- $gapY := 66.0 -}}{{- $h := 74.0 -}}
+{{- $margin := 14.0 -}}{{- $top := cond (isset $d "zones") 32.0 6.0 -}}
+{{- $w := div (sub (sub $width (mul 2 $margin)) (mul $gapX (sub $d.columns 1))) $d.columns -}}
+{{- $box := dict -}}{{- $name := dict -}}{{- $rows := 0 -}}
+{{- range $d.nodes -}}
+  {{- $c := index .at 0 -}}{{- $r := index .at 1 -}}
+  {{- $span := .span | default 1 -}}
+  {{- $rows = math.Max $rows $r -}}
+  {{- $box = merge $box (dict .id (dict "x" (add $margin (mul (sub $c 1) (add $w $gapX))) "y" (add $top (mul (sub $r 1) (add $h $gapY))) "w" (add (mul $w $span) (mul $gapX (sub $span 1))) "r" $r)) -}}
+  {{- $name = merge $name (dict .id .title) -}}
+{{- end -}}
+{{- $height := add (add $top (mul $rows $h)) (add (mul (sub $rows 1) $gapY) 16) -}}
+<figure class="diagram">
+  <figcaption>{{ .Get 0 }}</figcaption>
+  <div class="diagram-scroll" tabindex="0" role="group" aria-label="{{ .Get 0 }}">
+  <svg viewBox="0 0 {{ $width }} {{ $height }}" aria-hidden="true">
+    {{ range $d.zones }}
+      {{ $x := add $margin (mul (sub (index .at 0) 1) (add $w $gapX)) }}
+      {{ $y := add $top (mul (sub (index .at 1) 1) (add $h $gapY)) }}
+      {{ $x2 := add (add $margin (mul (sub (index .at 2) 1) (add $w $gapX))) $w }}
+      {{ $y2 := add (add $top (mul (sub (index .at 3) 1) (add $h $gapY))) $h }}
+      <rect class="zone" x="{{ sub $x 11 }}" y="{{ sub $y 25 }}" width="{{ add (sub $x2 $x) 22 }}" height="{{ add (sub $y2 $y) 36 }}" rx="9"/>
+      <text class="section" x="{{ sub $x 2 }}" y="{{ sub $y 9 }}">{{ .title }}</text>
+    {{ end }}
+    {{ range $e := $d.edges }}
+      {{ $a := index $box $e.from }}{{ $b := index $box $e.to }}
+      {{ $ax := add $a.x (div $a.w 2) }}{{ $bx := add $b.x (div $b.w 2) }}
+      {{ if eq $a.r $b.r }}
+        {{ $dir := cond (gt $bx $ax) 1 -1 }}
+        {{ $y := add $a.y (div $h 2) }}
+        {{ $x1 := cond (gt $dir 0) (add $a.x $a.w) $a.x }}{{ $x2 := cond (gt $dir 0) $b.x (add $b.x $b.w) }}
+        <line class="message" x1="{{ add $x1 (mul $dir (cond (isset $e "both") 8 0)) }}" x2="{{ sub $x2 (mul $dir 8) }}" y1="{{ $y }}" y2="{{ $y }}"/>
+        <path class="arrow" d="M{{ $x2 }} {{ $y }}l{{ mul $dir -9 }} -5v10z"/>
+        {{ if isset $e "both" }}<path class="arrow" d="M{{ $x1 }} {{ $y }}l{{ mul $dir 9 }} -5v10z"/>{{ end }}
+        {{ with $e.text }}<text class="label" x="{{ div (add $x1 $x2) 2 }}" y="{{ sub $y 8 }}">{{ . }}</text>{{ end }}
+      {{ else }}
+        {{ $down := gt $b.r $a.r }}
+        {{ $dir := cond $down 1 -1 }}
+        {{ $y1 := cond $down (add $a.y $h) $a.y }}{{ $y2 := cond $down $b.y (add $b.y $h) }}
+        {{ $within := and (ge $ax $b.x) (le $ax (add $b.x $b.w)) }}
+        {{ if $within }}{{ $bx = $ax }}{{ else if and (ge $bx $a.x) (le $bx (add $a.x $a.w)) }}{{ $ax = $bx }}{{ else }}
+          {{/* Leave the center of the boxes to the straight edges. */}}
+          {{ $side := cond (gt $bx $ax) 0.25 -0.25 }}
+          {{ $ax = add $ax (mul $a.w $side) }}{{ $bx = sub $bx (mul $b.w $side) }}
+        {{ end }}
+        {{ $mid := sub $y2 (mul $dir 40) }}
+        <path class="message" d="M{{ $ax }} {{ $y1 }}V{{ $mid }}H{{ $bx }}V{{ sub $y2 (mul $dir 8) }}"/>
+        <path class="arrow" d="M{{ $bx }} {{ $y2 }}l-5 {{ mul $dir -9 }}h10z"/>
+        {{ with $e.text }}<text class="label start" x="{{ add $bx 7 }}" y="{{ add (sub $y2 (mul $dir 44)) 4 }}">{{ . }}</text>{{ end }}
+      {{ end }}
+    {{ end }}
+    {{ range $node := $d.nodes }}
+      {{ $b := index $box $node.id }}{{ $c := add $b.x (div $b.w 2) }}{{ $lines := $node.detail | default slice }}
+      {{ $first := sub (add $b.y 42) (mul (len $lines) 7.5) }}
+      <rect class="box{{ if $node.main }} main{{ end }}" x="{{ $b.x }}" y="{{ $b.y }}" width="{{ $b.w }}" height="{{ $h }}" rx="7"/>
+      <text class="title" x="{{ $c }}" y="{{ $first }}">{{ $node.title }}</text>
+      {{ range $i, $l := $lines }}<text class="detail" x="{{ $c }}" y="{{ add $first (add 17 (mul $i 14)) }}">{{ $l }}</text>{{ end }}
+    {{ end }}
+  </svg>
+  </div>
+  <ul class="sr-only">
+    {{ range $d.nodes }}<li>{{ .title }}{{ with .detail }}: {{ delimit . " " }}{{ end }}</li>{{ end }}
+    {{ range $d.edges }}<li>{{ index $name .from }} to {{ index $name .to }}{{ with .text }}: {{ . }}{{ end }}</li>{{ end }}
+  </ul>
+</figure>

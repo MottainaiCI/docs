@@ -1,6 +1,7 @@
 {{ $page := . }}
+{{ $current := partial "section.html" . }}
 <ul class="nav-list">
-  {{ range .Site.Menus.main }}
+  {{ range index .Site.Menus $current }}
     {{ if .HasChildren }}
       <li>
         <p class="nav-group">{{ .Name }}</p>

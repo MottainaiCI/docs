@@ -9,7 +9,7 @@ Mottainai CI separates the dashboard, server, scheduler and execution agents. Th
 | Dashboard | Browser console for project activity, workflow editors and infrastructure management. Its proxy serves the UI and forwards API and file requests. |
 | Server | REST API under `/api/v1`, authentication and file delivery. Forge webhooks can use the same listener or a dedicated server process. |
 | Scheduler | Dispatches tasks from organization queues, advances pipelines and schedules recurring plans. |
-| Agent | Registers in one organization, polls for assignments and reports task results. Runs tasks via Docker, LXD 6, Incus or SSH, runs IaC tools in Docker, or follows external CI runs. |
+| Agent | Registers in one organization, polls for assignments and reports task results. Runs tasks via Docker, LXD 6, Incus, SSH or [Pawaanpu](pawaanpu/_index.md), runs IaC tools in Docker, or follows external CI runs. |
 | CLI and TUI | Use the server API from scripts or an interactive terminal. |
 
 A task belongs to a project in an organization. A pipeline coordinates tasks in that project, a plan repeats a task on a schedule, and a launcher stores a task or pipeline definition for permitted users to run on demand. A [project repository](usage/repositories.md) defines native or external CI workflows and infrastructure actions tied to a Git source and branch.
@@ -26,7 +26,7 @@ Arrows show who initiates each connection. The diagram shows webhooks on the mai
 | Forge → webhook listener | Signed repository events over HTTPS. For a separate listener, see [Server operations](setup/operations.md#instances). |
 | Scheduler → server | The scheduler polls organization queues, writes node assignments and advances pipelines through the REST API. |
 | Agent → server | The agent registers and polls for assignments, fetches inputs and sends status, logs, artefacts and workflow results through the REST API. |
-| Agent → execution target | Container APIs for Docker, LXD 6 and Incus, SSH for remote commands and SFTP for file copies, or the GitLab and Argo APIs to start and follow external runs. |
+| Agent → execution target | Container APIs for Docker, LXD 6 and Incus, SSH for remote commands and SFTP for file copies, gRPC for Pawaanpu runtimes, or the GitLab and Argo APIs to start and follow external runs. |
 | Server → database and file backends | MongoDB or ArangoDB stores runs, queues and audit events. Artefacts and reusable storage use the default backend. Namespaces can use a separate directory or S3 backend. Build logs use the server filesystem. |
 
 See [Agents and schedulers](setup/agent-ephemeral.md#network-topology) for credentials, polling and queue handoffs.

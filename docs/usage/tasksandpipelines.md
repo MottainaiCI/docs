@@ -8,8 +8,8 @@ Open **Tasks → New task** or start from your project's **Tasks** tab. Select t
 
 Each example below assumes the `acme/web` project exists and an agent listens on the selected queue. You can also submit a definition with the CLI.
 
-```bash
-mottainai-cli task create --yaml task.yaml
+```console
+$> mottainai-cli task create --yaml task.yaml
 ```
 
 Open the run to inspect its **Live log**, **Commands** and **Artefacts**. The artefact section supports individual downloads and **Download archive**.
@@ -20,15 +20,15 @@ Set `project_id` for a standalone task, either to its ID or an `org/project` ref
 
 | Fields | Purpose |
 | --- | --- |
-| `name`, `type`, `script` | Display name, executor and ordered shell commands. The standard task form offers `docker`, `lxd` and `ssh`. |
-| `image`, `remote` | Container image for Docker, LXD or Incus, or named agent remote for SSH. |
-| `source`, `branch`, `commit`, `directory` | Git URL, branch to check out, optional commit SHA with priority over the branch, and working directory within the checkout. |
+| `name`, `type`, `script` | Display name, executor and ordered shell commands. The task form offers Docker, Incus and LXD (containers or virtual machines), SSH and Pawaanpu. See [Compare the task types](#compare-the-task-types). |
+| `image`, `remote` | Container image for Docker, LXD or Incus, or named agent remote for SSH. For Pawaanpu, `remote` is the runtime and `image` an [isolation profile](../pawaanpu/isolation.md#let-clients-choose). |
+| `source`, `branch`, `commit`, `directory` | Git URL, branch to check out, optional commit (full or short SHA, or tag) with priority over the branch, and working directory within the checkout. |
 | `properties` | Executor-specific options as a list of `key=value` strings. |
 | `privkey` | Source checkout credential reference. Use a [secret](secrets.md) for credentials. |
 | `environment` | List of shell environment assignments, such as `MODE=release`. |
 | `entrypoint`, `binds` | Executor-dependent entrypoint argument list and host mappings. SSH uses the agent's configured shell. |
 | `queue`, `eta`, `timeout`, `retry` | Queue, delay in seconds (string), timeout in seconds (number) and retry count (string). |
-| `artefact_path`, `storage_path` | Directory names for task artefacts and reusable storage. Defaults are `artefacts` and `storage`. |
+| `artefact_path`, `storage_path` | Directory names for task artefacts and reusable storage. Defaults are `artefacts` and `storage`. See how each task type handles [storage](storage.md#how-the-agent-handles-storage) and [namespaces](namespace.md#how-the-agent-handles-namespaces). |
 | `namespace`, `root_task`, `storage` | Inputs from namespace references, task IDs and storage references. The console accepts comma-separated values. |
 | `namespace_merged` | Inputs from namespaces and earlier tasks are merged into the artefact directory by default. Use `"false"` to put each source in a separate subdirectory. |
 | `tag_namespace`, `publish_mode` | Publish to an existing namespace on success. Use `tag` to mirror the result or `append` to retain other files. |
@@ -92,9 +92,36 @@ script:
   - test -s /etc/debian_version
 ```
 
-```bash
-mottainai-cli task create --yaml incus-check.yaml
+```console
+$> mottainai-cli task create --yaml incus-check.yaml
 ```
+
+To run the same task in a disposable virtual machine, set `type: incus-vm`, or `lxd-vm` for LXD, and choose an image of the virtual machine type. The agent must [support virtual machines](../setup/agents/lxd-incus.md#run-tasks-in-virtual-machines).
+
+### Pawaanpu
+
+Set `type: pawaanpu` to run on an existing [Pawaanpu runtime](../setup/agents/pawaanpu.md), or `type: pawaanpu-vm` for a [virtual machine created for the task](../setup/agents/pawaanpu-vm.md):
+
+```yaml
+name: Test in a new virtual machine
+project_id: acme/web
+type: pawaanpu-vm
+remote: sandbox
+queue: vms
+script:
+  - mkdir -p artefacts
+  - uname -a > artefacts/system.txt
+```
+
+### Compare the task types
+
+| Task type | Where it runs | What the agent needs |
+| --- | --- | --- |
+| `docker`, `lxd`, `incus` | Container for the task | The container service |
+| `lxd-vm`, `incus-vm` | Virtual machine for the task | LXD or Incus with virtual machines |
+| `pawaanpu` | Workspace on an existing machine | A runtime with an `endpoint` |
+| `pawaanpu-vm` | Virtual machine for the task | QEMU, an image with Pawaanpu |
+| `ssh` | Directory on an existing machine | An SSH remote |
 
 ### SSH
 
@@ -111,7 +138,7 @@ script:
   - uname -m > artefacts/architecture.txt
 ```
 
-See [agent executor setup](../setup/agent-ephemeral.md#executors) for Docker, LXD, Incus and SSH configuration and [project repositories](repositories.md) for OpenTofu, Compose and external CI workflows.
+See [agent setups by task type](../setup/agents/_index.md) for complete examples of each executor and [project repositories](repositories.md) for OpenTofu, Compose and external CI workflows.
 
 ## Create a workflow
 
@@ -169,8 +196,8 @@ tasks:
     script: ['uname -m']
 ```
 
-```bash
-mottainai-cli pipeline create --yaml workflow.yaml
+```console
+$> mottainai-cli pipeline create --yaml workflow.yaml
 ```
 
 DAG dependencies reference keys in `tasks`. Cycles and unknown dependencies are rejected. A dependency controls execution order. To pass files between steps, use a [namespace](namespace.md) as an explicit publish-and-read location, or a [root task artefact source](artefacts.md) when you have its task ID. Use a unique namespace or output path per run if concurrent runs would otherwise overwrite each other's output.

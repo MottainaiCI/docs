@@ -54,13 +54,13 @@ iac:
       var_file: staging.tfvars
 ```
 
-```bash
-mottainai-cli repository create acme ops infra -f infra.yaml
-mottainai-cli repository run acme ops infra --workflow network --action plan
-mottainai-cli repository state acme ops infra
-mottainai-cli repository events acme ops infra --workflow network
-mottainai-cli repository reports acme ops infra
-mottainai-cli repository report acme ops infra REPORT_ID
+```console
+$> mottainai-cli repository create acme ops infra -f infra.yaml
+$> mottainai-cli repository run acme ops infra --workflow network --action plan
+$> mottainai-cli repository state acme ops infra
+$> mottainai-cli repository events acme ops infra --workflow network
+$> mottainai-cli repository reports acme ops infra
+$> mottainai-cli repository report acme ops infra REPORT_ID
 ```
 
 Workflow properties override matching repository properties. Workflow configuration can supply `description`, `directory`, `service`, `image`, `queue`, `remote`, `environment` and `secrets` where supported by the tool. A run's tasks receive `MOTTAINAI_REPOSITORY`, `MOTTAINAI_WORKFLOW`, `MOTTAINAI_ACTION` and `MOTTAINAI_BRANCH`.

@@ -16,6 +16,6 @@ secrets:
 
 File paths are relative to `MOTTAINAI_SECRETS_DIR`. The server validates environment names and rejects duplicate destinations and file traversal. For private source clones, set `privkey` to a secret name or ID holding an SSH key or `auth:<user>:<pass>`. The field rejects inline credentials.
 
-The server stores task secret values in its metadata database, so apply any required encryption at rest to the database and its backups. At setup time the assigned agent receives a payload sealed with a per-task session key. The agent stages secret files in private temporary storage, injects them into the executor and removes them after use. SSH tasks also stage requested secret files in the remote task directory.
+The server stores task secret values in its metadata database, so apply any required encryption at rest to the database and its backups. At setup time the assigned agent receives a payload sealed with a per-task session key. The agent stages secret files in private temporary storage, injects them into the executor and removes them after use. SSH tasks also stage requested secret files in the remote task directory. Pawaanpu tasks keep them [in the memory of the node](../pawaanpu/secrets.md#secrets-of-mottainai-ci).
 
 The agent masks qualifying values in task output. Masking works on chunks, so avoid printing credentials or relying on masking for values split across writes. Keep credentials out of task definitions and artefacts.

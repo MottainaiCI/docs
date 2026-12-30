@@ -4,6 +4,8 @@ title: "Organizations and projects"
 
 Sign in to open **Overview**, then use **Organizations** to enter a workspace. The active organization's name appears in the top bar. Open **Build → Projects** to choose a project. Organizations have a built-in `default` project.
 
+The [tour of the dashboard](dashboard.md) shows these pages with screenshots.
+
 ## Scope activity
 
 The workspace sidebar groups pages under **Build**, **Resources**, **Infrastructure** and **Organization**, according to your permissions. Build and resource views follow the active organization. **My tasks** and **My pipelines** show the runs you own within that organization. Use **Organizations** again to switch workspaces or leave the active one.
@@ -25,12 +27,12 @@ Change membership in **Members** at the organization or project level. Enter a u
 
 In the **Organization** section, managers can view **Namespace backends**. Superadmins can select the allowed backends and a default for new namespaces. See [Namespace backends](../setup/file-storage.md#namespace-backends).
 
-```bash
-mottainai-cli org create acme --description "ACME builds"
-mottainai-cli project create acme web --visibility private
-mottainai-cli project member acme web alice member
-mottainai-cli project tasks acme web
-mottainai-cli project pipelines acme web
+```console
+$> mottainai-cli org create acme --description "ACME builds"
+$> mottainai-cli project create acme web --visibility private
+$> mottainai-cli project member acme web alice member
+$> mottainai-cli project tasks acme web
+$> mottainai-cli project pipelines acme web
 ```
 
 Project and organization names can be used as `acme/web` when creating a task, pipeline or plan from the CLI.

@@ -1,0 +1,54 @@
+{{- /* Messages between actors, in order. YAML: actors (list of {id, title, detail}) and
+steps (list of {from, to, text, reply} or {section}). The text list is for the screen readers. */ -}}
+{{- $d := .Inner | transform.Unmarshal -}}
+{{- $n := len $d.actors -}}
+{{- $width := 800.0 -}}
+{{- $gap := div $width $n -}}
+{{- $box := sub $gap 14 -}}
+{{- $x := dict -}}{{- $name := dict -}}
+{{- range $i, $a := $d.actors -}}
+  {{- $x = merge $x (dict $a.id (add (mul $gap $i) (div $gap 2))) -}}
+  {{- $name = merge $name (dict $a.id $a.title) -}}
+{{- end -}}
+{{- $head := 58 -}}{{- $y := add $head 16 -}}
+{{- $body := slice -}}
+{{- range $d.steps -}}
+  {{- $y = add $y (cond (isset . "section") 34 42) -}}
+  {{- $body = $body | append (merge . (dict "y" $y)) -}}
+{{- end -}}
+{{- $height := add $y 22 -}}
+<figure class="diagram">
+  <figcaption>{{ .Get 0 }}</figcaption>
+  <div class="diagram-scroll" tabindex="0" role="group" aria-label="{{ .Get 0 }}">
+  <svg viewBox="0 0 {{ $width }} {{ $height }}" aria-hidden="true">
+    {{ range $a := $d.actors }}
+      {{ $c := index $x $a.id }}
+      <line class="lifeline" x1="{{ $c }}" x2="{{ $c }}" y1="{{ $head }}" y2="{{ $height }}"/>
+      <rect class="box" x="{{ sub $c (div $box 2) }}" y="2" width="{{ $box }}" height="{{ sub $head 4 }}" rx="7"/>
+      <text class="title" x="{{ $c }}" y="{{ cond (isset $a "detail") 26 35 }}">{{ $a.title }}</text>
+      {{ with $a.detail }}<text class="detail" x="{{ $c }}" y="43">{{ . }}</text>{{ end }}
+    {{ end }}
+    {{ range $s := $body }}
+      {{ if isset $s "section" }}
+        <line class="divider" x1="0" x2="{{ $width }}" y1="{{ $s.y }}" y2="{{ $s.y }}"/>
+        <text class="section" x="6" y="{{ sub $s.y 6 }}">{{ $s.section }}</text>
+      {{ else }}
+        {{ $a := index $x $s.from }}{{ $b := index $x $s.to }}
+        {{ if eq $s.from $s.to }}
+          {{ $left := gt $a (mul $width 0.72) }}
+          <rect class="note" x="{{ sub $a 5 }}" y="{{ sub $s.y 17 }}" width="10" height="22" rx="3"/>
+          <text class="label {{ cond $left "end" "start" }}" x="{{ cond $left (sub $a 12) (add $a 12) }}" y="{{ $s.y }}">{{ $s.text }}</text>
+        {{ else }}
+          {{ $dir := cond (gt $b $a) 1 -1 }}
+          <line class="message{{ if $s.reply }} reply{{ end }}" x1="{{ $a }}" x2="{{ sub $b (mul $dir 9) }}" y1="{{ $s.y }}" y2="{{ $s.y }}"/>
+          <path class="arrow" d="M{{ $b }} {{ $s.y }}l{{ mul $dir -9 }} -5v10z"/>
+          <text class="label" x="{{ div (add $a $b) 2 }}" y="{{ sub $s.y 8 }}">{{ $s.text }}</text>
+        {{ end }}
+      {{ end }}
+    {{ end }}
+  </svg>
+  </div>
+  <ol class="sr-only">
+    {{ range $d.steps }}{{ if not (isset . "section") }}<li>{{ index $name .from }}{{ if ne .from .to }} to {{ index $name .to }}{{ end }}: {{ .text }}</li>{{ end }}{{ end }}
+  </ol>
+</figure>

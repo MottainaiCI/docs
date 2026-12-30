@@ -3,7 +3,8 @@ const themeButton = document.querySelector("#theme-toggle");
 
 function setTheme(dark) {
   root.dataset.theme = dark ? "dark" : "light";
-  themeButton.setAttribute("aria-pressed", String(dark));
+  // The button names the theme that it activates.
+  themeButton.textContent = dark ? "Light theme" : "Dark theme";
 }
 
 setTheme(root.dataset.theme === "dark");
@@ -95,7 +96,7 @@ if (navigator.clipboard) {
     button.addEventListener("click", async () => {
       clearTimeout(feedback);
       try {
-        await navigator.clipboard.writeText(code.textContent);
+        await navigator.clipboard.writeText(commands(code.textContent));
         button.textContent = "Copied";
       } catch {
         button.textContent = "Copy failed";
@@ -120,4 +121,37 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
     section.classList.add("reveal-pending");
     reveals.observe(section);
   }
+}
+
+// The commands of a terminal session, without the prompt and the output.
+// A block without a prompt is copied as it is.
+function commands(text) {
+  const prompt = "$> ";
+  const lines = text.split("\n");
+  if (!lines.some((line) => line.startsWith(prompt))) return text;
+  const result = [];
+  let command = null;
+  for (const line of lines) {
+    if (command !== null) command += "\n" + line;
+    else if (line.startsWith(prompt)) command = line.slice(prompt.length);
+    else continue;
+    if (continues(command)) continue;
+    result.push(command);
+    command = null;
+  }
+  if (command !== null) result.push(command);
+  return result.join("\n") + "\n";
+}
+
+// Heredoc, line ending with a backslash or a pipe, or open quotes.
+function continues(command) {
+  const heredoc = command.match(/<<-?\s*(['"]?)(\w+)\1/);
+  if (heredoc) return !new RegExp(`\\n\\s*${heredoc[2]}\\s*$`).test(command);
+  if (/(\\|\|\s*)$/.test(command)) return true;
+  let quote = null;
+  for (const char of command.replace(/\\[^]/g, "")) {
+    if (quote) quote = char === quote ? null : quote;
+    else if (char === "'" || char === '"') quote = char;
+  }
+  return quote !== null;
 }

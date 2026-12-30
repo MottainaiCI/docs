@@ -24,8 +24,8 @@ script: ['echo nightly build']
 planned: '0 15 2 * * *'
 ```
 
-```bash
-mottainai-cli plan create --yaml nightly.yaml
+```console
+$> mottainai-cli plan create --yaml nightly.yaml
 ```
 
 Use a [launcher](launchers.md) when a person should decide when to run a stored definition.

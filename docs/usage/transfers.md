@@ -24,9 +24,9 @@ tarstream_output_spec:
 
 The [namespace console](namespace.md#archives-and-symbolic-links) also supports full or filtered exports and archive imports.
 
-```bash
-mottainai-cli namespace --org acme --project web download releases ./out --tar --compression zstd
-mottainai-cli namespace --org acme --project web upload releases ./out /packages --tar --compression gz
+```console
+$> mottainai-cli namespace --org acme --project web download releases ./out --tar --compression zstd
+$> mottainai-cli namespace --org acme --project web upload releases ./out /packages --tar --compression gz
 ```
 
 Pass `--spec export.yaml` or `--spec publish.yaml` to apply a tar-formers spec. It implies `--tar`. Supported compression values are `none`, `gz`, `zstd`, `xz` and `bz2`.
