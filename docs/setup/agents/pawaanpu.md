@@ -150,6 +150,6 @@ Each task gets its own workspace on the runtime. The agent uploads the source, a
 - The agent restores interrupted connections for up to `reconnect_timeout` (default `2m`). If the runtime restarts, the task fails because its execution is lost.
 - By default, all tasks on a runtime run as the same user. Assign an [isolation profile](../../pawaanpu/isolation.md) to the certificate of the agent to separate them, and use separate virtual machines for hostile code.
 
-To run a task with one of the [isolation profiles that the runtime allows](../../pawaanpu/isolation.md#let-clients-choose), for example a Debian system, set its name in the `image` field. If the profile is in drain, the task fails immediately and its log says why.
+To run a task with one of the [isolation profiles that the runtime allows](../../pawaanpu/isolation.md#let-clients-choose), for example a Debian system, set its name in the `isolation` field. The field `image` isn't used: a task that still has the profile there is refused. If the profile is in drain, the task fails immediately and its log says why.
 
 Without `remote`, the agent uses `agent.pawaanpu_default_runtime`, or `default-runtime` of the file. The [Pawaanpu guide](../../pawaanpu/getting-started/mottainai-ci.md) follows the same example from the side of the node.

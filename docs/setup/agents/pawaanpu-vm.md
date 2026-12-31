@@ -107,6 +107,12 @@ The host needs `qemu-img` and `qemu-system-<arch>`. The user of the agent needs 
 
 To create the machine on another computer, set `host` and `flavor` instead of these options. The agent asks [`pawaanpu-hostd`](../../pawaanpu/getting-started/mottainai-ci.md#6-take-the-machines-from-another-host) for it, and doesn't need QEMU.
 
+The field `image` of the task selects the flavor. `flavor` is the default for the tasks without it.
+
+## Select an isolation profile
+
+The field `isolation` of the task selects an [isolation profile](../../pawaanpu/isolation.md#let-clients-choose) of the daemon in the machine. It isn't the field `image`: tasks written before this change must move the name of the profile from `image` to `isolation`. Without a flavor to select, that is without `host`, a task with `image` is refused.
+
 ## Use another hypervisor
 
 To use libvirt or another hypervisor, replace these options with `command: [/usr/local/bin/my-vm]`. The agent runs it with `create`, and it must print the endpoint, such as `vsock:12`, on the last line. At the end, the agent runs it with `destroy`. `PAWAANPU_VM_NAME` contains the name of the machine, and `PAWAANPU_VM_DIR` the directory with the `server.crt`, `server.key` and `ca.crt` files for the guest.

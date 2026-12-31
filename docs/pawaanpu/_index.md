@@ -35,6 +35,10 @@ edges:
 
 {{< /home-links >}}
 
+## The name
+
+**Pawaanpu** is the transliteration of the Japanese パワーアンプ (*pawā anpu*), a power amplifier: パワー is “power” and アンプ is short for “amplifier”. A power amplifier doesn't choose the music. It takes a small signal and supplies the power that drives the speakers. The runtime does the same with a command: the client decides what to run and the machine does the heavy work.
+
 ## Where commands run
 
 Each run happens in a workspace, a directory on the node. Choose how much to separate it from the rest:
@@ -45,6 +49,8 @@ Each run happens in a workspace, a directory on the node. Choose how much to sep
 | [Isolation profile](isolation.md) | Each workspace has its own files, processes, user, network and limits. |
 | [Rootfs](isolation.md#use-another-system) | The workspace also has its own system, where commands can install packages. It can be of [another architecture](isolation.md#another-architecture), with QEMU. |
 | [Virtual machine](virtual-machines.md) | The node is a virtual machine with its own kernel. It can be removed at the end. |
+
+[Security](security/_index.md) compares these choices, with their pros, cons and limits. [What lasts, and until when](lifetimes.md) explains what remains after a restart and what expires.
 
 ## Tools
 
@@ -74,8 +80,59 @@ For other CI systems, see [CI/CD examples](sdk.md#cicd-examples).
 - By default, executions on a runtime run as the same user and can reach each other's files. Assign an [isolation profile](isolation.md) to separate them, and use separate virtual machines for hostile code.
 - Restarting the daemon ends the executions and loses their logs. Workspaces remain.
 - The workspace quota is checked on uploads, not on files written by the executions.
-- Memory, CPU and process limits require cgroups v2 and `execution.cgroup_parent`.
+- Memory, CPU and process limits require cgroups v2 and [`execution.cgroup_parent`](isolation.md#turn-on-the-limits).
 
-## The name
+## The ways to run a workspace
 
-**Pawaanpu** is the transliteration of the Japanese パワーアンプ (*pawā anpu*), a power amplifier: パワー is “power” and アンプ is short for “amplifier”. A power amplifier doesn't choose the music. It takes a small signal and supplies the power that drives the speakers. The runtime does the same with a command: the client decides what to run and the machine does the heavy work.
+A workspace is always the same for the client: a directory, commands and results. What changes is where it runs, what its commands can reach, and what ends them.
+
+{{< modules "From the host to a machine that disappears" >}}
+columns: 4
+zones:
+  - {title: Kernel of the node, at: [1, 1, 2, 1]}
+  - {title: Kernel of a virtual machine, at: [3, 1, 4, 1]}
+nodes:
+  - {id: a, title: Access to the host, detail: ["System, user and", network of the node], at: [1, 1]}
+  - {id: b, title: Isolated from the host, detail: ["Profile, also with rootfs", or another architecture], at: [2, 1], main: true}
+  - {id: c, title: Persistent machine, detail: ["Keeps its disk,", never expires], at: [3, 1]}
+  - {id: d, title: Temporary machine, detail: ["Expires, and is", deleted with its files], at: [4, 1]}
+{{< /modules >}}
+
+### Where it runs
+
+| Workspace | What the commands reach | How long its files last | Guide |
+| --- | --- | --- | --- |
+| **With access to the host** | The system and the network of the node, as a normal user. With `sudo`, the whole node. | Until you remove it | [First node](getting-started/first-node.md), [packages on the node](getting-started/host-packages.md) |
+| **Isolated from the host** | Only the workspace, and the network that you choose | Until you remove it | [Workspace isolation](isolation.md) |
+| **Isolated, with its own system** | As above, but it can install packages in its copy of a rootfs | Until you remove it | [Install packages in a workspace](getting-started/install-packages.md) |
+| **Isolated, with a system of another architecture** | As above, with a rootfs of ARM64, RISC-V or others. The kernel is that of the node, and QEMU in user mode translates only the programs: it isn't a virtual machine. | Until you remove it | [Build for another architecture](getting-started/another-architecture.md) |
+| **On a node in a container** | The container, with the kernel of the host | As the container | [A node in an Incus container](getting-started/incus-container.md) |
+| **On a persistent machine** | The machine, that has its own kernel | Until you remove it or the machine. They survive the restarts. | [Persistent virtual machines](getting-started/persistent-vms.md) |
+| **On a temporary machine** | The machine, that has its own kernel | Until the machine expires, or the host daemon restarts | [Virtual machines on request](getting-started/vm-flavors.md) |
+| **On a new machine for each CI task** | The machine, used only by that task | Until the end of the task | [Mottainai CI](getting-started/mottainai-ci.md#5-use-a-new-virtual-machine-for-each-task) |
+
+You can combine them. For several people on the same machine, use [an isolation profile inside the virtual machine](virtual-machines.md#workspaces-in-a-machine): the profile separates the people, the machine separates all of them from the host.
+
+### How the command is tied to you
+
+This choice is valid for every row above:
+
+| | Connected: `run` | On its own: `run --detach` |
+| --- | --- | --- |
+| You close the terminal, or the network goes down for long | The command ends | It continues |
+| The certificate of the client expires | The connection closes and the command ends | It continues |
+| A temporary machine expires | The command ends and the files are deleted | **The same**: `--detach` doesn't extend the machine |
+| The daemon or the machine restarts | The command ends | The command ends |
+| Use it for | Short commands, terminals | Builds of hours |
+
+So on a temporary machine there are two different expirations. That of the connection is avoided with `--detach`, that of the machine only with `guest renew`. [What lasts, and until when](lifetimes.md) explains the durations and how to choose them.
+
+### Choose in one line
+
+- **Your own code, on your computer:** access to the host.
+- **Colleagues, CI or AI clients on known projects:** isolated from the host.
+- **Packages or another distribution:** isolated, with a rootfs.
+- **Programs for ARM64 or RISC-V on an AMD64 node:** isolated, with a rootfs of that architecture and QEMU in user mode. It's slower than the node: for programs that need their own kernel use a virtual machine.
+- **Docker, another kernel, or code that you don't know:** a temporary machine.
+- **A long build on a temporary machine:** `run --detach`, with a `--ttl` that is long enough.
+- **A service, or work of weeks:** a persistent machine.

@@ -166,5 +166,6 @@ When a sign-in doesn't work, the log of the gateway contains the reason:
 
 ## Next steps
 
+- [Give each user of the gateway its own isolation](delegated-isolation.md), in one complete example.
 - [Prepare the network](../isolation.md#a-network-that-you-prepare) of the `ai` profile.
 - [Give AI clients the MCP tools](../mcp.md#remote-clients) with the same sign-in.

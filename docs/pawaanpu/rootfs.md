@@ -57,6 +57,8 @@ Each workspace has its directories in `<agent.state_dir>/workspaces/<id>`, by de
   detail: The upper layer is deleted with the workspace. The rootfs was never changed.
 {{< /flow >}}
 
+A workspace with a rootfs has no expiration: it isn't a machine, and it stays until someone removes it, with `workspace remove` or with [a cleaning of its profile](isolation.md#change-the-profiles-without-a-restart). [Compare it with the virtual machines](lifetimes.md#compare-them).
+
 Two protections apply to every overlay:
 
 - **Private mount.** It exists only in a mount namespace that the daemon keeps open. `mount` on the node doesn't list it.

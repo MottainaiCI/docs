@@ -82,7 +82,7 @@ The client certificate receives the events of its own machines. To receive those
 | Event | When |
 | --- | --- |
 | `vm.created`, `vm.ready`, `vm.failed` | The creation starts, ends or fails |
-| `vm.renewed`, `vm.removed` | The expiration moves, or the machine disappears. `reason` tells why. |
+| `vm.renewed`, `vm.removed` | The expiration moves with [the certificate of the machine](lifetimes.md#how-a-renewal-works), or the machine disappears. `reason` tells why. |
 | `vm.shared`, `vm.unshared` | A user can enter, or not anymore |
 | `vm.draining`, `vm.undrained` | A drain starts or is cancelled |
 | `vm.rebooting`, `vm.stopped`, `vm.started`, `vm.paused`, `vm.resumed` | The machine changes state |

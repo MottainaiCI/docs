@@ -345,8 +345,8 @@ real	0m25.942s
 user	0m0.011s
 sys	0m0.017s
 $> pawaanpuctl guest list
-ID                   STATE    HEALTHY  OWNER  EXPIRES              ACTIONS
-ubuntu2404-c9fc725f  running  true     alice  2026-12-30 16:36:53  drain,undrain,renew,share,destroy
+ID                   STATE    HEALTHY  OWNER  EXPIRES              CPU     DISK         ACTIONS
+ubuntu2404-6996e7ca  running  true     alice  2026-12-31 09:12:02  1.28/2  4.5/9.7 GiB  drain,undrain,renew,share,destroy
 ```
 
 ## 6. Check the system

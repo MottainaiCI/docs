@@ -117,6 +117,8 @@ A namespace separates the clients, not their processes. Add `isolation` to the l
 
 ## Trust boundaries
 
+[Who connects, and how](security/connections.md) compares the solutions, with their pros and cons.
+
 | Component | What it can access |
 | --- | --- |
 | Relay, `pawaanpu-hostd` | Runtime names, addresses and traffic size. TLS continues to the runtime. With `hooks`, `pawaanpu-hostd` can also stop the guests. |

@@ -104,6 +104,7 @@ $> pawaanpuctl workspace remove $ws
 
 ## Next steps
 
+- [Install packages on the node](host-packages.md), for everybody, if you administer it with Pawaanpu.
 - [Update the rootfs](update-profiles.md) while the node works.
 - See [where the changes are stored](../rootfs.md) and how to inspect them.
 - [Build for another architecture](another-architecture.md) with the same method.

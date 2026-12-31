@@ -12,3 +12,4 @@ These pages use Pawaanpu for a complete job, from the preparation of the node to
 | [Build a RHEL 9 image from its ISO](rhel-image.md) | Install RHEL 9.2 without questions and get a qcow2 image with Pawaanpu, ready for `pawaanpu-hostd`. |
 | [Build an Ubuntu 24.04 image from its ISO](ubuntu-image.md) | Do the same with the autoinstall of Ubuntu Server. |
 | [Run the GitHub Actions of Pawaanpu](github-actions.md) | Execute the workflow of this project in a new Ubuntu machine, before the push. |
+| [Kubernetes on three virtual machines](kubernetes/_index.md) | Create a cluster on a private network with NAT and a list of permitted registries, with k3s or with Macaroni OS and four networks (bridge, Cilium, kube-ovn, ovn-kubernetes), and deploy from one of its nodes. |

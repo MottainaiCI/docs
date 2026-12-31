@@ -43,6 +43,13 @@ On another distribution, install QEMU, `xorriso`, `curl` and `jq`, and [the bina
 
 ## 2. Create the image
 
+You can create the image in two ways:
+
+- **By hand**, as in this step, to see what it contains.
+- **With `setup.hooks`**: `pawaanpu-hostd` downloads a public image, installs the daemon and runs your commands, for example to install packages. See [Prepare the image with the hooks](image-remotes.md#prepare-the-image-with-the-hooks), and [the files that `use: daemon` checks and changes](image-remotes.md#what-use-daemon-does).
+
+In both cases the preparation happens **one time for each image**, not at the creation of each machine: every machine starts with the packages already installed. For something that only one machine needs, use `pawaanpuctl run` after `guest create`.
+
 Every machine starts from the same image, which contains the daemon but no certificate. Alpine Linux runs this script at its first start, then the machine stops:
 
 ```console
@@ -167,7 +174,9 @@ $> sleep 1; grep 'management started' hostd.log
 | `qemu.args` | More arguments for QEMU, added after the generated ones. Here the machine receives its name. `{name}` is replaced by the name of the machine, `{dir}` by the directory of its files. |
 | `vms.enabled` | `false` blocks the creation and removal of machines, without deleting the flavors. The default is `true`. |
 | `vms.max`, `max_per_user` | How many machines can exist at the same time. |
-| `vms.ttl`, `max_ttl` | How long a machine lives, by default and at most. The owner can renew it. |
+| `vms.ttl`, `max_ttl` | How long a machine lives, by default and at most for each request: `90m`, `12h`, `7d`. The owner can renew it. |
+| `vms.ca_validity` | How long a machine can live with all its renewals. The default is `30d`. |
+| `vms.member_validity` | How long [a member](#8-share-a-machine) can stay connected without interruptions. The default is `1h`. |
 | `access.flavors` | Who can create which flavors. |
 
 Clients choose only the name of a flavor. They can't change its image, its resources or the arguments of QEMU.
@@ -189,11 +198,37 @@ real	0m4.572s
 user	0m0.008s
 sys	0m0.014s
 $> pawaanpuctl guest list
-ID              STATE    HEALTHY  OWNER  EXPIRES              ACTIONS
-small-27fa4e3a  running  true     alice  2026-12-30 00:47:08  renew,destroy
+ID              STATE    HEALTHY  OWNER  EXPIRES              CPU     DISK         ACTIONS
+small-08c8febf  running  true     alice  2026-12-31 09:11:18  0.00/1  0.2/1.9 GiB  drain,undrain,renew,share,destroy
 ```
 
 `create` returns when the daemon in the machine answers.
+
+If the host must still download or prepare an image, `guest flavors` also shows the column `STATE`. See [Wait for the image](image-remotes.md#4-wait-for-the-image).
+
+### Addresses, CPU and disk
+
+The machines without a network don't have the column with the addresses. This is the list of two machines with a card on a bridge:
+
+```console
+$> pawaanpuctl guest list
+ID                   STATE    HEALTHY  OWNER  EXPIRES              ADDRESSES   CPU     DISK          ACTIONS
+terragon-1-6969d06e  running  true     alice  2026-12-31 08:55:59  10.77.0.11  0.84/2  3.6/11.7 GiB  drain,undrain,renew,share,destroy
+terragon-2-90b4903a  running  true     alice  2026-12-31 08:55:59  10.77.0.12  0.26/2  3.1/11.7 GiB  drain,undrain,renew,share,destroy
+```
+
+| Column | Content |
+| --- | --- |
+| `ADDRESSES` | The IPv4 addresses of the cards and of the interfaces with a default route, or the IPv6 ones if there are no others. It's absent if no machine has them. |
+| `CPU` | Load of the last minute, and number of CPUs. If the first is greater than the second, the machine is overloaded. With a previous version of the daemon in the image, there's only the second. |
+| `DISK` | Space used and total, of the disk with the workspaces. |
+
+With `--json`, `system` also contains the memory and the other interfaces, for example the bridge of the containers.
+
+- **They're read only when somebody asks for the list**, at most every 10 seconds. The host opens a session in the machine as `pawaanpu-hostd`. A machine that doesn't answer delays the list by up to 2 seconds.
+- **`network: user` has no address:** it's `10.0.2.15` for every machine, and nobody can reach it.
+- **The guests found by a discovery command don't have these values**, because the host has no credentials for them.
+- **The machine declares them:** who is `root` inside can change them. Don't use them to decide who can access.
 
 {{< sequence "What happens when you create a machine" >}}
 actors:
@@ -219,7 +254,7 @@ Add `--guest` to any command of `pawaanpuctl`:
 ```console
 $> mkdir -p hello && echo 'echo "Built by $(id -un) on $(cat /sys/class/dmi/id/product_name)"' > hello/build.sh
 $> pawaanpuctl --guest $vm run --workspace-from ./hello -- sh build.sh
-Built by mottainai-pawaanpu on mottainai-small-27fa4e3a
+Built by mottainai-pawaanpu on mottainai-small-08c8febf
 ```
 
 The name comes from the custom argument `-smbios` of the flavor.
@@ -233,9 +268,9 @@ $> bob="--cert pki/bob.crt --key pki/bob.key"
 $> pawaanpuctl $bob guest list
 ID  STATE  HEALTHY  OWNER  EXPIRES  ACTIONS
 $> pawaanpuctl $bob --guest $vm workspace list
-ERROR: NOT_FOUND: guest small-27fa4e3a not found
+ERROR: NOT_FOUND: guest small-08c8febf not found
 $> pawaanpuctl $bob guest destroy $vm
-ERROR: NOT_FOUND: guest small-27fa4e3a not found
+ERROR: NOT_FOUND: guest small-08c8febf not found
 $> pawaanpuctl $bob guest create build
 ERROR: NOT_FOUND: flavor build not found
 ```
@@ -253,11 +288,13 @@ Without a renewal, the host removes the machine when it expires. Move the expira
 
 ```console
 $> pawaanpuctl guest renew $vm --ttl 2h
-small-27fa4e3a
+small-08c8febf
 $> pawaanpuctl guest destroy $vm
 ```
 
-`destroy` deletes the disk with everything in it. Download the results before.
+`renew` also extends the certificate of the machine, without disconnecting anybody. The time starts from now, up to `vms.max_ttl` for each renewal and to `vms.ca_validity` in total. [What lasts, and until when](../lifetimes.md) compares the durations of temporary machines, persistent machines and workspaces.
+
+At the expiration, as with `destroy`, the disk is deleted with everything in it. Download the results before.
 
 ## 8. Share a machine
 
@@ -273,7 +310,7 @@ nodes:
   - {id: wa, title: Workspaces of alice, detail: [Same user from, both computers], at: [3, 1]}
   - {id: wb, title: Workspaces of bob, detail: [Certificate valid, for 1 hour], at: [3, 3]}
 zones:
-  - {title: "One machine: small-1f2a7d71", at: [3, 1, 3, 3]}
+  - {title: "One machine: small-18e13e13", at: [3, 1, 3, 3]}
 edges:
   - {from: a1, to: h}
   - {from: a2, to: h}
@@ -285,15 +322,15 @@ edges:
 ```console
 $> vm=$(pawaanpuctl guest create small --share bob)
 $> pawaanpuctl $bob guest list
-ID              STATE    HEALTHY  OWNER  EXPIRES              ACTIONS
-small-1f2a7d71  running  true     alice  2026-12-30 01:27:35  -
+ID              STATE    HEALTHY  OWNER  EXPIRES              CPU     DISK         ACTIONS
+small-18e13e13  running  true     alice  2026-12-31 09:41:21  0.00/1  0.2/1.9 GiB  -
 $> pawaanpuctl workspace create --guest $vm > /dev/null
 $> pawaanpuctl $bob --guest $vm run --workspace-from ./hello -- sh build.sh
-Built by mottainai-pawaanpu on mottainai-small-1f2a7d71
+Built by mottainai-pawaanpu on mottainai-small-18e13e13
 $> pawaanpuctl $bob --guest $vm workspace list
 ID  NAME  OWNER  ISOLATION  CREATED
 $> pawaanpuctl $bob guest destroy $vm
-ERROR: PERMISSION_DENIED: destroy of small-1f2a7d71 not permitted
+ERROR: PERMISSION_DENIED: destroy of small-18e13e13 not permitted
 ```
 
 Bob enters as `bob`: he doesn't see the workspaces of Alice, and he can't renew, share or destroy the machine. Their commands still run as the same system user. To separate those too, set an [isolation profile](../isolation.md) in the image.
@@ -310,6 +347,8 @@ steps:
   - {from: h, to: b, text: "Certificate, 1 hour", reply: true}
   - {from: b, to: v, text: Commands as bob}
   - {from: a, to: h, text: unshare bob}
+  - {from: h, to: v, text: List of revoked certificates}
+  - {from: v, to: b, text: Commands and connections closed, reply: true}
   - {from: b, to: h, text: Ask to enter}
   - {from: h, to: b, text: NOT_FOUND, reply: true}
 {{< /sequence >}}
@@ -319,11 +358,23 @@ Remove him when he has finished:
 ```console
 $> pawaanpuctl guest unshare $vm bob
 $> pawaanpuctl $bob --guest $vm workspace list
-ERROR: NOT_FOUND: guest small-1f2a7d71 not found
+ERROR: NOT_FOUND: guest small-18e13e13 not found
 $> pawaanpuctl guest destroy $vm
 ```
 
-`pawaanpuctl` asks the host for a certificate on every command, so Bob is out immediately. A certificate saved before `unshare` works for up to an hour, and a connection already open continues. To exclude someone at once, destroy the machine.
+Bob is out immediately, also if he saved his certificate. `pawaanpu-hostd` signs a list of revoked certificates with the CA of the machine, and the daemon inside verifies the signature, then:
+
+- refuses the certificates of Bob, on new connections and on those already open;
+- ends his sessions, his terminals and **all his running commands**, also those that he started to continue alone;
+- leaves Alice and the others connected.
+
+If Alice shares the machine with Bob again, he receives a new certificate and enters.
+
+| Case | What happens |
+| --- | --- |
+| The image has an older daemon, or it doesn't answer | The host closes all the connections of the machine, also those of Alice, that connects again. A certificate saved by Bob works until its end, at most `vms.member_validity`. `guest events` says `certificates not revoked by the machine`: to be sure, destroy the machine. |
+| The host can't save the change, for example because the disk is full | `unshare` fails with `INTERNAL` and nothing changes: Bob is still in the list. Free some space and repeat it. |
+| Nobody removes Bob | His certificate lasts `vms.member_validity`, by default an hour. `pawaanpuctl` asks for a new one at each command, but **a `run` of a member that stays connected ends after this time**: at the end of the certificate its connection is closed and the command is terminated. For a longer one raise `member_validity`, or use `run --detach`: it continues, and `logs` and `wait` connect again with a new certificate. The commands of the owner don't have this limit. |
 
 You can also use the same machine **from several computers**. The host recognizes a person by the name in the certificate, so create a certificate with the same name for each computer. For the same reason, be careful who can get a certificate with your name.
 
@@ -422,14 +473,14 @@ The log of the host records who created and removed each machine, and why:
 
 ```console
 $> jq -r 'select(.audit) | [.time[11:19], .user, .status, .action, .guest] | join("  ")' hostd.log
-00:17:08  alice  202  create  small-27fa4e3a
-00:17:12  bob  404  destroy  small-27fa4e3a
+00:17:08  alice  202  create  small-08c8febf
+00:17:12  bob  404  destroy  small-08c8febf
 00:17:12  bob  404  create
 00:17:12  alice  202  create  small-c5f40f60
 00:17:17  alice  429  create
 00:17:17  alice  200  destroy  small-c5f40f60
-00:17:17  alice  200  renew  small-27fa4e3a
-00:17:17  alice  200  destroy  small-27fa4e3a
+00:17:17  alice  200  renew  small-08c8febf
+00:17:17  alice  200  destroy  small-08c8febf
 00:17:19  assistant  202  create  small-8a336b16
 00:17:34  assistant  200  destroy  small-8a336b16
 00:17:39  assistant  202  create  small-698eebcf
@@ -438,6 +489,10 @@ $> grep '"msg":"vm' hostd.log | tail -n 2
 {"time":"2026-12-30T00:17:43.959142872Z","level":"INFO","msg":"vm ready","guest":"small-698eebcf","flavor":"small","owner":"assistant","endpoint":"vsock","duration_ms":4345}
 {"time":"2026-12-30T00:17:56.282963351Z","level":"INFO","msg":"vm removed","guest":"small-698eebcf","owner":"assistant","reason":"destroyed by assistant","age":"17s"}
 ```
+
+### If the service is interrupted
+
+`pawaanpu-hostd` writes the owner and the expiration of each temporary machine in its directory, `machine.yml` inside `vms.state_dir`. If the service is killed, at the next start it destroys the temporary machines that remain, **also those that haven't expired yet**: it terminates QEMU if it's still running, removes the disk and adds the event `vm.removed`, with the reason `host daemon interrupted`. For a machine that must survive, use a [persistent one](persistent-vms.md).
 
 ## 11. Remove everything
 
@@ -452,6 +507,9 @@ $> cd && rm -r ~/pawaanpu-flavors
 
 | Symptom | What to check |
 | --- | --- |
+| `the machine can't live after …, the end of its CA` | The total life is limited by `vms.ca_validity`. Use a shorter `--ttl`, or create another machine. |
+| `the daemon of the machine can't renew its certificate` | The image contains an old daemon. [Prepare the image](image-remotes.md#prepare-the-image-with-the-hooks) again with the new one. |
+| `VM_FAILED: the machine didn't renew its certificate` | The daemon in the machine doesn't answer. The expiration hasn't changed: retry before it. |
 | `VM_FAILED: the machine didn't start` | The reason is in the log of the host, on the line `vm creation failed`, with the last messages of the console. |
 | `flavor …: no such file or directory` at start | The path of `image`, and that the user of `pawaanpu-hostd` can read it. |
 | `RESOURCE_EXHAUSTED` | A limit of `vms`. See the machines with `guest list`. |
@@ -461,6 +519,7 @@ $> cd && rm -r ~/pawaanpu-flavors
 
 ## Next steps
 
+- [Find other images](image-remotes.md) on the public servers.
 - [Keep a machine](persistent-vms.md) without an expiration, and reboot it without breaking the work.
 - Use the same host for the [tasks of Mottainai CI](mottainai-ci.md#6-take-the-machines-from-another-host).
 - Keep it running [as a service](../remote.md#create-virtual-machines).

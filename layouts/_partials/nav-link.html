@@ -1,5 +1,13 @@
 {{ with .entry.Page }}
-  <li><a href="{{ .RelPermalink }}"{{ if eq $.page.Path .Path }} aria-current="page"{{ end }}>{{ $.entry.Name }}</a></li>
+  <li><a href="{{ .RelPermalink }}"{{ if eq $.page.Path .Path }} aria-current="page"{{ end }}>{{ $.entry.Name }}</a>
+    {{ with $.entry.Children }}
+      <ul class="nav-list">
+        {{ range . }}
+          {{ partial "nav-link.html" (dict "page" $.page "entry" .) }}
+        {{ end }}
+      </ul>
+    {{ end }}
+  </li>
 {{ else }}
   {{ errorf "Navigation entry %q does not resolve to a page" .entry.PageRef }}
 {{ end }}

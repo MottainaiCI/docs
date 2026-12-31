@@ -195,6 +195,7 @@ The node treats `delegated:mtls:alice` and `cert:alice` as two different clients
 
 ## Next steps
 
+- [Give each user of the gateway its own isolation](delegated-isolation.md).
 - [Sign in with OIDC](oidc.md) on the same gateway.
 - [Give each user a different profile](../isolation.md#assign-a-profile).
 - See the other options of the [REST gateway](../gateway.md).

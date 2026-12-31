@@ -21,7 +21,8 @@ Set `project_id` for a standalone task, either to its ID or an `org/project` ref
 | Fields | Purpose |
 | --- | --- |
 | `name`, `type`, `script` | Display name, executor and ordered shell commands. The task form offers Docker, Incus and LXD (containers or virtual machines), SSH and Pawaanpu. See [Compare the task types](#compare-the-task-types). |
-| `image`, `remote` | Container image for Docker, LXD or Incus, or named agent remote for SSH. For Pawaanpu, `remote` is the runtime and `image` an [isolation profile](../pawaanpu/isolation.md#let-clients-choose). |
+| `image`, `remote` | Container image for Docker, LXD or Incus, or named agent remote for SSH. For Pawaanpu, `remote` is the runtime. With `pawaanpu-vm`, `image` is the [flavor of the machine](../pawaanpu/getting-started/mottainai-ci.md#6-take-the-machines-from-another-host). `pawaanpu` doesn't use `image`. |
+| `isolation` | [Isolation profile](../pawaanpu/isolation.md#let-clients-choose) of the workspace, only for `pawaanpu` and `pawaanpu-vm`. |
 | `source`, `branch`, `commit`, `directory` | Git URL, branch to check out, optional commit (full or short SHA, or tag) with priority over the branch, and working directory within the checkout. |
 | `properties` | Executor-specific options as a list of `key=value` strings. |
 | `privkey` | Source checkout credential reference. Use a [secret](secrets.md) for credentials. |

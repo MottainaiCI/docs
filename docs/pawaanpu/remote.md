@@ -171,9 +171,69 @@ guests:
     endpoint: {transport: unix, directory: /srv/ct-1/run/mottainai-pawaanpu}
 ```
 
-For containers, share the directory of the sockets and set a TLS profile on the Unix transport or [listener](access.md#one-listener-for-each-integration) of the runtime. A `discovery` command can supply the guest list. The Pawaanpu repository includes example commands for [libvirt](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/libvirt.py) and [Incus](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/incus.py).
+For containers, share the directory of the sockets and set a TLS profile on the Unix transport or [listener](access.md#one-listener-for-each-integration) of the runtime.
 
 If a CID is reassigned, the client refuses the wrong guest because its certificate has another name.
+
+### Find the guests automatically
+
+In place of `guests`, or together with it, `discovery` runs one or more commands that write the list. Each command is a **source**, with its own name. For example, a host with both Incus and libvirt:
+
+{{< modules "Each source has its commands and its scripts" >}}
+columns: 3
+nodes:
+  - {id: i, title: Source incus, detail: [incus.py, incus.sh], at: [1, 1]}
+  - {id: l, title: Source libvirt, detail: [libvirt.py, libvirt.sh], at: [1, 2]}
+  - {id: h, title: pawaanpu-hostd, detail: [One list, of guests], at: [2, 1], main: true}
+  - {id: c, title: Clients, detail: [guest list, guest stop], at: [3, 1]}
+edges:
+  - {from: i, to: h}
+  - {from: l, to: h}
+  - {from: c, to: h}
+{{< /modules >}}
+
+```yaml
+discovery:
+  - name: incus
+    command: [/etc/mottainai-pawaanpu/discovery/incus.py]
+    labels: {site: lab}
+    hooks:
+      start: /etc/mottainai-pawaanpu/hooks/incus.sh
+      stop: /etc/mottainai-pawaanpu/hooks/incus.sh
+      reboot: /etc/mottainai-pawaanpu/hooks/incus.sh
+  - name: libvirt
+    command: [/etc/mottainai-pawaanpu/discovery/libvirt.py]
+    interval: 1m
+    hooks:
+      start: /etc/mottainai-pawaanpu/hooks/libvirt.sh
+      stop: /etc/mottainai-pawaanpu/hooks/libvirt.sh
+```
+
+The commands for [Incus](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/incus.py) and [libvirt](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/discovery/libvirt.py) are in the repository. For LXD, add a source with `command: [env, LXC=lxc, /etc/mottainai-pawaanpu/discovery/incus.py]`.
+
+| Option | Meaning |
+| --- | --- |
+| `name` | Mandatory and different for each source. |
+| `command` | Program and arguments. It writes a JSON list, such as `[{"id": "vm-2", "state": "running", "endpoint": {"transport": "vsock", "cid": 106}}]`. |
+| `interval` | Time between two executions. Default `30s`, minimum `1s`. |
+| `timeout` | Maximum time of an execution. Default `20s`. |
+| `labels` | Labels added to all the guests of the source. |
+| `hooks` | [Scripts](#start-and-stop-the-guests) for the guests of the source. They replace all the general ones: here nobody can reboot a machine of libvirt. Without this option, the general `hooks` apply. |
+
+With more sources, `guest list` shows where each guest comes from:
+
+```console
+$> pawaanpuctl guest list
+ID    STATE    HEALTHY  OWNER  EXPIRES  SOURCE   ACTIONS
+ct-1  running  true     -      -        incus    start,stop,reboot,drain,undrain
+db-1  stopped  false    -      -        libvirt  start,stop,drain,undrain
+vm-1  running  true     -      -        incus    start,stop,reboot,drain,undrain
+```
+
+- **The sources are independent.** If a command fails, its known guests remain and the others are still updated.
+- **An ID belongs to one source only.** If two sources return the same ID, the guest stays with the first that found it. At the start, the order of the list decides. The other one is ignored, with an error in the log, so a `stop` can't reach the wrong hypervisor.
+- **`guests` has the priority:** the discovery doesn't change the address of a guest that you wrote there, only its state and its scripts.
+- **To check the sources,** read `discovery` at the `status` address of the host, by default `http://127.0.0.1:9465/status`. It contains the number of guests, the last update and the error of each one.
 
 ### Start and stop the guests
 
@@ -243,8 +303,11 @@ A script receives the guest ID as its argument, and these variables:
 | `PAWAANPU_USER` | Name on the client certificate |
 | `PAWAANPU_GUEST`, `PAWAANPU_GUEST_CID` | ID of the guest and its vsock address |
 | `PAWAANPU_GUEST_STATE`, `PAWAANPU_GUEST_LABELS` | State from the discovery, and labels in JSON |
+| `PAWAANPU_GUEST_SOURCE` | Name of the source that found the guest. Empty if it's only in `guests`. |
 
 An exit code other than 0 means that the action failed. The client sees the code, and the log of the host has the output. The repository has ready scripts for Incus, LXD and libvirt in [`integrations/examples/hooks`](https://github.com/MottainaiCI/mottainai-pawaanpu/tree/master/integrations/examples/hooks).
+
+`pawaanpu-hostd` never removes a machine that it didn't create: `destroy` is refused, and when the service stops, those machines keep running. `stop` only runs your script. The ready scripts refuse to stop an ephemeral instance of Incus or LXD and a transient domain of libvirt, because the stop would delete them.
 
 To let the work end before a reboot, use `pawaanpuctl guest drain vm-1 --reboot`. The host waits until the guest has no connections, then runs your `reboot` script. The rule must permit both `drain` and `reboot`; `"*"` includes them. See [Reboot without breaking the tasks](getting-started/persistent-vms.md#5-reboot-without-breaking-the-tasks).
 
@@ -285,6 +348,8 @@ vms:
   max_per_user: 2
   ttl: 1h
   max_ttl: 8h
+  ca_validity: 30d
+  member_validity: 1h
 manage:
   # address, cert, key and client_ca as above
   access:
@@ -300,7 +365,8 @@ manage:
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `image`, `format` | [Image with the daemon](virtual-machines.md#prepare-an-image), never modified | `qcow2` |
+| `image`, `format` | [Image with the daemon](virtual-machines.md#prepare-an-image), never modified. It's a path, or [an image to download](getting-started/image-remotes.md#3-write-the-flavor) with `name`, `url` and `sha256`. | `qcow2` |
+| `setup` | [Hooks that prepare the image](getting-started/image-remotes.md#prepare-the-image-with-the-hooks), one time | None |
 | `disk` | Size of the temporary disk | That of the image |
 | `cpus`, `memory` | Resources, memory in MiB | `2`, `2048` |
 | `arch`, `firmware`, `machine`, `qemu` | [Another architecture](virtual-machines.md) and its program | Those of the host |
@@ -321,7 +387,7 @@ Good to know:
 
 - **Owner:** only the person who created a machine can enter it, renew it and destroy it. The owner can [share it](getting-started/vm-flavors.md#8-share-a-machine), so that others can enter. To destroy the machines of others, you need a rule with `destroy`, which `"*"` doesn't include.
 - **Image:** don't set `allowed` in the image of a flavor. Each machine has its own authority, so only its owner has a valid certificate. With `allowed`, an owner who isn't in the list couldn't enter their own machine.
-- **Expiration:** the host removes each machine after its `ttl`, unless the owner renews it.
+- **Expiration:** the host removes each machine after its `ttl`, unless the owner renews it. [The four durations](lifetimes.md#the-four-durations-of-a-host) are `ttl`, `max_ttl`, `ca_validity` and `member_validity`.
 - **Restart:** the machines are processes of `pawaanpu-hostd`. When it stops or restarts, the temporary ones are destroyed. The [persistent ones](getting-started/persistent-vms.md) are turned off and start again with it.
 - **Persistent machines:** only the users of a rule with `persistent` can create them, up to `vms.max_persistent` (4) and `vms.max_persistent_per_user` (2). They are in `persistent` under `vms.state_dir`, and each has a complete copy of the image.
 - **Events and drains:** they are saved in `state_dir`, by default `/var/lib/pawaanpu-hostd`. The [events](events.md#follow-the-virtual-machines-of-a-host) take up to `events.max_size` bytes, 8 MiB by default.

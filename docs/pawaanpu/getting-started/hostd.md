@@ -218,7 +218,7 @@ $> sudo systemctl enable --now pawaanpu@hostd     # or rc-update add pawaanpu-ho
 
 The service runs as the user `mottainai-pawaanpu`: [create it](../setup.md#create-the-user-of-the-commands) if it doesn't exist. With systemd, read the log with `journalctl -u pawaanpu@hostd`. With OpenRC, it's in `/var/log/mottainai/pawaanpu-hostd.log`.
 
-If you create machines often, replace `guests` with a [`discovery` command](../remote.md#guests-of-a-hypervisor) that asks libvirt or Incus for the list.
+If you create machines often, replace `guests` with a [`discovery` command](../remote.md#find-the-guests-automatically) that asks libvirt or Incus for the list.
 
 ## 10. Remove everything
 

@@ -74,5 +74,6 @@ $> BUILD_ARTIFACTS=dist BUILD_SECRETS=DEPLOY_TOKEN pawaanpu-build.sh make dist
 | Jenkins | [`integrations/jenkins/Jenkinsfile`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/jenkins/Jenkinsfile) |
 | OpenTofu | [`integrations/opentofu/main.tf`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/opentofu/main.tf) |
 | Ansible | [`integrations/examples/ansible/playbook.yml`](https://github.com/MottainaiCI/mottainai-pawaanpu/blob/master/integrations/examples/ansible/playbook.yml) |
+| lxd-compose, ssh-compose | [Installation in containers and on hosts with SSH](getting-started/compose.md) |
 
 Adapt the definitions to your installation. Create one certificate for each project and give it a [policy](access.md#policies) with only the operations the build needs.

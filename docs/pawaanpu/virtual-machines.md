@@ -14,6 +14,8 @@ Pawaanpu can use QEMU in two ways: to run programs of another architecture in a 
 | Machines created on request, for people, CI and AI clients | [`pawaanpu-hostd` with flavors](getting-started/vm-flavors.md) | `qemu-system-*`, on the host |
 | A clean machine for each CI task | The [`pawaanpu-vm` task type](../setup/agents/pawaanpu-vm.md) | `qemu-system-*`, on the host of the agent |
 
+A temporary machine expires, a persistent one and a workspace don't: see [What lasts, and until when](lifetimes.md).
+
 Step-by-step guides: [install packages](getting-started/install-packages.md), [another architecture](getting-started/another-architecture.md), [a node in a virtual machine](getting-started/virtual-machine.md), [the same without vsock](getting-started/virtual-machine-tcp.md) and [a machine for each CI task](getting-started/mottainai-ci.md#5-use-a-new-virtual-machine-for-each-task).
 
 {{< flow "A virtual machine with Pawaanpu" >}}

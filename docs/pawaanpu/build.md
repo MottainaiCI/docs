@@ -106,6 +106,14 @@ The new binaries replace those of the previous architecture. Copy them elsewhere
 $> sudo install -m 0755 pawaanpu-hostd /usr/bin/
 ```
 
+`pawaanpu-hostd` also needs the service files of the node, to [prepare the images of the virtual machines](getting-started/image-remotes.md#prepare-the-image-with-the-hooks). It needs all of them, because a machine can use systemd on a host with OpenRC:
+
+```console
+$> sudo install -d /usr/share/mottainai-pawaanpu/services
+$> sudo install -m 0644 contrib/systemd/mottainai-pawaanpu.service contrib/systemd/pawaanpu-provision.service \
+     contrib/openrc/mottainai-pawaanpu.initd /usr/share/mottainai-pawaanpu/services/
+```
+
 To prepare a package or an image, install under another directory with `DESTDIR`:
 
 ```console

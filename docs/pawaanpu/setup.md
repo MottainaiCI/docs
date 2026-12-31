@@ -2,7 +2,7 @@
 title: "Install a runtime"
 ---
 
-For a complete example with its output, follow [Your first node](getting-started/first-node.md).
+For a complete example with its output, follow [Your first node](getting-started/first-node.md). To install several nodes with one command, use [lxd-compose or ssh-compose](getting-started/compose.md).
 
 ## Install the programs
 
@@ -181,11 +181,32 @@ In an image used by several machines, don't install the certificates. Enable `pa
 
 ## Monitor it
 
-- Set `metrics.enabled: true` to expose Prometheus metrics on `127.0.0.1:9464`. Another address requires a TLS profile.
+- Set `metrics.enabled: true` to expose Prometheus metrics on `127.0.0.1:9464`. Another address requires a TLS profile. See [the list](#metrics-for-prometheus).
 - Set `tracing.endpoint` to send traces to an OTLP collector over gRPC.
 - Set `logging.audit` to a file to record operations as JSON lines, with the client, listener and result.
 
 None of them contains commands, paths or secret values.
+
+### Metrics for Prometheus
+
+They're at `http://127.0.0.1:9464/metrics`. The current values are read at each request of Prometheus, except the space of the workspaces.
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `pawaanpu_active_sessions`, `pawaanpu_workspaces` | – | Sessions open, and workspaces |
+| `pawaanpu_active_executions`, `pawaanpu_active_terminals` | – | Commands running, and terminals attached |
+| `pawaanpu_active_transfers`, `pawaanpu_active_event_subscribers` | – | Transfers in progress, and clients that follow events and logs |
+| `pawaanpu_staging_bytes`, `pawaanpu_log_spool_bytes` | – | Disk used by the uploads in progress, and by the logs of the commands |
+| `pawaanpu_workspace_disk_usage_bytes` | – | Disk used by all the workspaces, updated every 5 minutes |
+| `pawaanpu_transfer_bytes_total` | `direction` | Bytes received and sent |
+| `pawaanpu_control_request_duration_seconds` | `method`, `code` | Number and duration of the requests |
+| `pawaanpu_execution_duration_seconds`, `pawaanpu_transfer_duration_seconds` | `state` | Number and duration of the commands and of the transfers, by result |
+| `pawaanpu_event_delivery_delay_seconds` | – | Delay of the events |
+| `pawaanpu_dropped_events_total` | – | Events lost by slow clients |
+| `pawaanpu_authentication_failures_total` | `plane`, `transport`, `code` | Requests refused, for the credentials or for the permissions |
+| `go_*`, `process_*` | – | Memory, CPU and open files of the daemon |
+
+They describe the daemon, not the computer. For its CPU, disks and network use `node_exporter`.
 
 ### Rotate the logs
 

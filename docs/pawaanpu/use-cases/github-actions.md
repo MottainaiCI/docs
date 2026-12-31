@@ -3,7 +3,7 @@ title: "Run the GitHub Actions of Pawaanpu"
 linkTitle: "GitHub Actions of Pawaanpu"
 ---
 
-This use case runs the GitHub workflow of the `mottainai-pawaanpu` project in a virtual machine of your own, before the push. The machine is similar to those of GitHub: Ubuntu 24.04, the user `runner` and `sudo` without a password. At the end you throw it away.
+This use case runs the GitHub workflow of the `mottainai-pawaanpu` project in a virtual machine of your own, before the push. The machine is similar to those of GitHub: Ubuntu 26.04, the user `runner` and `sudo` without a password. At the end you throw it away.
 
 It's useful when a job fails only on GitHub: you repeat it in a few minutes, without a new commit for every attempt, and you can enter the machine to look around.
 
@@ -13,7 +13,7 @@ zones:
   - {title: "Host, with pawaanpu-hostd", at: [2, 1, 3, 2]}
 nodes:
   - {id: r, title: pawaanpuctl, detail: [Sources of the project], at: [1, 1]}
-  - {id: f, title: Flavor github, detail: [Ubuntu 24.04, Node.js and act], at: [2, 2]}
+  - {id: f, title: Flavor github, detail: [Ubuntu 26.04, Node.js and act], at: [2, 2]}
   - {id: h, title: pawaanpu-hostd, detail: [Creates and removes], at: [2, 1]}
   - {id: vm, title: New machine, detail: [act runs push.yml], at: [3, 1], main: true}
 edges:
@@ -47,7 +47,7 @@ The repository uses SHA-256 hashes, so it needs git 2.29 or later.
 $> examples=$PWD/integrations/examples/github-actions
 $> cd ~/github-image
 $> $examples/build.sh files github.qcow2
-noble-server-cloudimg-amd64.img: OK
+resolute-server-cloudimg-amd64.img: OK
 node-v24.24.0-linux-x64.tar.xz: OK
 act_Linux_x86_64.tar.gz: OK
 PAWAANPU IMAGE READY
@@ -67,7 +67,6 @@ At the first boot, [`setup.sh`](https://github.com/MottainaiCI/mottainai-pawaanp
 | User `runner` with `sudo` without a password | The workflows of GitHub expect it |
 | `-P ubuntu-latest=-self-hosted` in the configuration of `act` | The steps run in the machine and not in a container |
 | Node.js | The actions, like `actions/setup-go`, are written in JavaScript |
-| `linux-modules-extra` | The kernel of the cloud images lacks `qemu_fw_cfg`, which [supplies the certificates](../virtual-machines.md#certificates) |
 | cloud-init, SSH and automatic updates disabled | Fast boot, and nothing disturbs the jobs |
 
 The daemon executes the commands as `runner`:
@@ -92,8 +91,8 @@ Add it to the configuration of `pawaanpu-hostd`, then restart it. The guide [Vir
 flavors:
   github:
     type: qemu
-    description: Ubuntu 24.04 for the GitHub workflows
-    labels: {os: ubuntu2404}
+    description: Ubuntu 26.04 for the GitHub workflows
+    labels: {os: ubuntu2604}
     qemu:
       image: /var/lib/pawaanpu-hostd/images/github.qcow2
       cpus: 4
@@ -133,40 +132,43 @@ $> time vm=$(pawaanpuctl guest create github --ttl 2h)
 real	0m14.337s
 user	0m0.008s
 sys	0m0.006s
-$> pawaanpuctl --guest $vm run --workspace-from . -- act push -W .github/workflows/push.yml
+$> pawaanpuctl --guest $vm run --workspace-from . -- \
+     sudo act push -P ubuntu-latest=-self-hosted -W .github/workflows/push.yml
 [Build on push/Unit tests] ⭐ Run Set up job
 [Build on push/Unit tests]   ✅  Success - Set up job
 [Build on push/Unit tests] ⭐ Run Main Checkout code
-[Build on push/Unit tests]   ✅  Success - Main Checkout code [1.66698616s]
+[Build on push/Unit tests]   ✅  Success - Main Checkout code [2.767569252s]
 [Build on push/Unit tests] ⭐ Run Main Install Go 1.26.x
-[Build on push/Unit tests]   ✅  Success - Main Install Go 1.26.x [11.997346605s]
+[Build on push/Unit tests]   ✅  Success - Main Install Go 1.26.x [18.978613907s]
 [Build on push/Unit tests] ⭐ Run Main Lint
-[Build on push/Unit tests]   ✅  Success - Main Lint [46.920743304s]
+[Build on push/Unit tests]   ✅  Success - Main Lint [52.635350439s]
 [Build on push/Unit tests] ⭐ Run Main Tests
-[Build on push/Unit tests]   ✅  Success - Main Tests [4m32.463064106s]
+[Build on push/Unit tests]   ✅  Success - Main Tests [5m23.843854641s]
 [Build on push/Unit tests] ⭐ Run Main Tests of the integrations
-[Build on push/Unit tests]   ✅  Success - Main Tests of the integrations [6m28.745814622s]
+[Build on push/Unit tests]   ✅  Success - Main Tests of the integrations [6m14.444580871s]
 [Build on push/Unit tests] ⭐ Run Main Install GoReleaser
-[Build on push/Unit tests]   ✅  Success - Main Install GoReleaser [3.529648851s]
+[Build on push/Unit tests]   ✅  Success - Main Install GoReleaser [3.160073171s]
 [Build on push/Unit tests] ⭐ Run Main Build test
-[Build on push/Unit tests]   ✅  Success - Main Build test [5m24.079518519s]
+[Build on push/Unit tests]   ✅  Success - Main Build test [6m19.730090903s]
 [Build on push/Unit tests] ⭐ Run Post Install Go 1.26.x
-[Build on push/Unit tests]   ✅  Success - Post Install Go 1.26.x [340.277598ms]
+[Build on push/Unit tests]   ✅  Success - Post Install Go 1.26.x [930.013347ms]
 [Build on push/Unit tests] ⭐ Run Complete job
 [Build on push/Unit tests]   ✅  Success - Complete job
+[Build on push/Unit tests] 🏁  Job succeeded
+```
+
+This is a real execution, without the output of the single steps: 20 minutes in a machine with 4 GB of memory. `Job succeeded` is the result, and the exit code is 0 only in this case, so you can use the command in a script.
+
+**`act` runs as `root`**, so also the steps without `sudo` do. To run them as `runner`, as on GitHub, remove `sudo` and the option `-P`, that `runner` already has in its configuration:
+
+```console
+$> pawaanpuctl --guest $vm run --workspace-from . -- act push -W .github/workflows/push.yml
+...
 [Build on push/Unit tests] 🏁  Job succeeded
 Error: Error occurred running finally: [...] permission denied
 ```
 
-This is a real execution, without the output of the single steps: about 18 minutes in a machine with 4 GB of memory. `Job succeeded` is the result.
-
-The last line isn't an error of the workflow. The steps with `sudo` leave files of `root`, and at the end `act`, as `runner`, can't remove its copy of the sources. The machine is disposable, so it doesn't matter, but the exit code is 1 also when the job succeeds.
-
-In a script, where you need the right exit code, run `act` as `root`. It's 0 only when the workflow succeeds, but also the steps without `sudo` run as `root`:
-
-```console
-$> pawaanpuctl --guest $vm run --workspace-from . -- sudo -E act push -W .github/workflows/push.yml
-```
+The last line isn't an error of the workflow. The steps with `sudo` leave files of `root`, and at the end `act`, as `runner`, can't remove its copy of the sources. The exit code is 1 also when the job succeeds.
 
 ## 5. Look inside the machine
 
@@ -178,7 +180,7 @@ $> pawaanpuctl --guest $vm upload $ws . .
 $> pawaanpuctl --guest $vm run -it $ws -- bash
 ```
 
-`act` installed Go in `~/.cache/act/tool_cache`. Add its directory `bin` to `PATH`.
+`act` installed Go in `~/.cache/act/tool_cache`, in the home of the user that executed it. Add its directory `bin` to `PATH`.
 
 At the end remove the machine:
 

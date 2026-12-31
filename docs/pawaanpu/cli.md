@@ -267,6 +267,7 @@ The values come from local files, so they don't appear in the arguments. The run
 | `upload`, `fetch`, `transfers` | Copy files and directories, list transfers |
 | `run`, `shell`, `attach` | Start commands and use terminals |
 | `ps`, `logs`, `wait`, `cancel` | Follow and stop executions |
+| `tui` | [Browse everything](tui.md) from an interactive terminal |
 | `secret inject`, `list`, `revoke` | Manage secrets. The values are never returned. |
 | `health`, `info`, `metrics`, `events` | Inspect the runtime |
 | `runtime-logs` | [Read the daemon log](#read-the-daemon-log-with-runtime-logs) as an administrator |
@@ -275,6 +276,8 @@ The values come from local files, so they don't appear in the arguments. The run
 | `guest drain`, `undrain` | [Reboot or maintain a machine](getting-started/persistent-vms.md#5-reboot-without-breaking-the-tasks) without interrupting the work |
 | `guest events` | [Follow what happens](getting-started/persistent-vms.md#8-follow-what-happens) to the machines |
 | `profile create`, `list`, `remove` | [Save the connections](profiles.md) |
+| `remote add`, `list`, `remove` | [Servers of the images](getting-started/image-remotes.md) |
+| `image list`, `show`, `flavor` | [Find an image for the virtual machines](getting-started/image-remotes.md#2-choose-the-image) and write its flavor |
 | `pki ca`, `server`, `client` | Create certificates |
 
 Use `--json` for machine-readable output where available, and `pawaanpuctl <command> --help` for all the options.

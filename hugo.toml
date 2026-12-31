@@ -231,32 +231,43 @@ weight = 30
 [[menus.pawaanpu]]
 name = 'Choose a use case'
 parent = 'start'
+identifier = 'first-steps'
 pageRef = '/pawaanpu/getting-started'
 weight = 10
 
 [[menus.pawaanpu]]
-parent = 'start'
+parent = 'first-steps'
 pageRef = '/pawaanpu/getting-started/first-node'
 weight = 20
 
 [[menus.pawaanpu]]
-parent = 'start'
+parent = 'first-steps'
 pageRef = '/pawaanpu/getting-started/first-build'
 weight = 30
 
 [[menus.pawaanpu]]
-parent = 'start'
+parent = 'first-steps'
 pageRef = '/pawaanpu/getting-started/virtual-machine'
 weight = 32
 
 [[menus.pawaanpu]]
-parent = 'start'
+parent = 'first-steps'
 pageRef = '/pawaanpu/getting-started/virtual-machine-tcp'
 weight = 34
 
 [[menus.pawaanpu]]
 parent = 'start'
+pageRef = '/pawaanpu/getting-started/compose'
+weight = 36
+
+[[menus.pawaanpu]]
+parent = 'start'
 pageRef = '/pawaanpu/getting-started/install-packages'
+weight = 40
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/host-packages'
 weight = 40
 
 [[menus.pawaanpu]]
@@ -301,12 +312,22 @@ weight = 91
 
 [[menus.pawaanpu]]
 parent = 'start'
+pageRef = '/pawaanpu/getting-started/delegated-isolation'
+weight = 92
+
+[[menus.pawaanpu]]
+parent = 'start'
 pageRef = '/pawaanpu/getting-started/hostd'
 weight = 102
 
 [[menus.pawaanpu]]
 parent = 'start'
 pageRef = '/pawaanpu/getting-started/vm-flavors'
+weight = 102
+
+[[menus.pawaanpu]]
+parent = 'start'
+pageRef = '/pawaanpu/getting-started/image-remotes'
 weight = 102
 
 [[menus.pawaanpu]]
@@ -378,6 +399,42 @@ weight = 50
 parent = 'cases'
 pageRef = '/pawaanpu/use-cases/github-actions'
 weight = 60
+
+[[menus.pawaanpu]]
+parent = 'cases'
+identifier = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes'
+weight = 70
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/network'
+weight = 71
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/machines'
+weight = 72
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/k3s'
+weight = 73
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/macaroni'
+weight = 74
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/ovn'
+weight = 75
+
+[[menus.pawaanpu]]
+parent = 'kubernetes'
+pageRef = '/pawaanpu/use-cases/kubernetes/deploy'
+weight = 76
 
 [[menus.pawaanpu]]
 name = 'AI clients (MCP)'
@@ -476,8 +533,38 @@ weight = 40
 
 [[menus.pawaanpu]]
 parent = 'operate'
+pageRef = '/pawaanpu/lifetimes'
+weight = 41
+
+[[menus.pawaanpu]]
+parent = 'operate'
 pageRef = '/pawaanpu/remote'
 weight = 50
+
+[[menus.pawaanpu]]
+name = 'Security'
+identifier = 'security'
+weight = 45
+
+[[menus.pawaanpu]]
+parent = 'security'
+pageRef = '/pawaanpu/security'
+weight = 10
+
+[[menus.pawaanpu]]
+parent = 'security'
+pageRef = '/pawaanpu/security/execution'
+weight = 20
+
+[[menus.pawaanpu]]
+parent = 'security'
+pageRef = '/pawaanpu/security/connections'
+weight = 30
+
+[[menus.pawaanpu]]
+parent = 'security'
+pageRef = '/pawaanpu/security/kernel'
+weight = 40
 
 [[menus.pawaanpu]]
 name = 'Clients and integrations'
@@ -493,6 +580,11 @@ weight = 10
 parent = 'clients'
 pageRef = '/pawaanpu/profiles'
 weight = 12
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/tui'
+weight = 13
 
 [[menus.pawaanpu]]
 parent = 'clients'

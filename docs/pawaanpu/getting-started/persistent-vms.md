@@ -3,7 +3,7 @@ title: "Keep virtual machines and maintain them"
 linkTitle: "Persistent virtual machines"
 ---
 
-A machine created [on request](vm-flavors.md) expires and disappears. A **persistent** machine stays: it keeps its disk, has no expiration and starts again after a restart of the host. Use it for build nodes that keep their caches, or for a workstation that you don't want to rebuild every day.
+A machine created [on request](vm-flavors.md) expires and disappears. A **persistent** machine stays: it keeps its disk, has no expiration and starts again after a restart of the host. See [the differences](../lifetimes.md#compare-them), also with a workspace that has a rootfs. Use it for build nodes that keep their caches, or for a workstation that you don't want to rebuild every day.
 
 In this guide an operator creates two persistent machines. The Mottainai CI agent finds them by itself and shares the tasks between them, also while the operator reboots them. An AI client can use one of them, but can't modify it. An auditor sees everything that happens.
 
@@ -14,8 +14,8 @@ nodes:
   - {id: a, title: mottainai-agent, detail: [Uses the machines, for the tasks], at: [1, 2]}
   - {id: i, title: assistant, detail: ["AI client: creates only", temporary machines], at: [1, 3]}
   - {id: h, title: pawaanpu-hostd, detail: ["Rules, states", and events], at: [2, 2], main: true}
-  - {id: v1, title: builder-46f89d74, detail: [Persistent], at: [3, 1]}
-  - {id: v2, title: builder-b1707a9f, detail: [Persistent], at: [3, 2]}
+  - {id: v1, title: builder-eb8363dd, detail: [Persistent], at: [3, 1]}
+  - {id: v2, title: builder-fd829cf0, detail: [Persistent], at: [3, 2]}
   - {id: s, title: auditor, detail: [Receives the events], at: [3, 3]}
 edges:
   - {from: o, to: h}
@@ -102,15 +102,15 @@ $> hostd=$!
 $> export PAWAANPU_HOST=localhost:8446 PAWAANPU_CA=pki/ca.crt
 $> export PAWAANPU_CERT=pki/olga.crt PAWAANPU_KEY=pki/olga.key
 $> pawaanpuctl guest create builder --persistent --share mottainai-agent
-builder-b1707a9f
+builder-fd829cf0
 $> pawaanpuctl guest create builder --persistent --share mottainai-agent
-builder-46f89d74
+builder-eb8363dd
 $> pawaanpuctl guest create builder --persistent
 ERROR: RESOURCE_EXHAUSTED: limit of 2 machines of the user reached
 $> pawaanpuctl guest list
-ID                STATE    HEALTHY  OWNER  EXPIRES  ACTIONS
-builder-46f89d74  running  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
-builder-b1707a9f  running  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
+ID                STATE    HEALTHY  OWNER  EXPIRES  CPU     DISK         ACTIONS
+builder-eb8363dd  running  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
+builder-fd829cf0  running  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
 ```
 
 The AI client can't do the same:
@@ -143,8 +143,8 @@ Save it as `config.yml` in the `pawaanpu_config_dir` of the agent, together with
 
 ```text
 >> Selecting a virtual machine of the runtime builders on the host localhost:8446...
-Using the virtual machine builder-46f89d74
-Runtime builders (builder-46f89d74) workspace: ws-0b23591ae30bf6dc049d
+Using the virtual machine builder-eb8363dd
+Runtime builders (builder-eb8363dd) workspace: ws-0b23591ae30bf6dc049d
 ```
 
 When you create or remove a machine, you don't touch the agent: the next task sees the change.
@@ -174,14 +174,14 @@ edges:
 While a task of 12 seconds runs on the first machine, Olga reboots both. `--detach` doesn't wait for the result:
 
 ```console
-$> pawaanpuctl guest drain builder-46f89d74 --reboot --max-wait 30m --detach
-builder-46f89d74
+$> pawaanpuctl guest drain builder-eb8363dd --reboot --max-wait 30m --detach
+builder-eb8363dd
 $> pawaanpuctl guest list
-ID                STATE         HEALTHY  OWNER  EXPIRES  ACTIONS
-builder-46f89d74  drain-reboot  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
-builder-b1707a9f  running       true     olga   never    start,stop,reboot,drain,undrain,share,destroy
-$> pawaanpuctl guest drain builder-b1707a9f --reboot --detach
-builder-b1707a9f
+ID                STATE         HEALTHY  OWNER  EXPIRES  CPU     DISK         ACTIONS
+builder-eb8363dd  drain-reboot  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
+builder-fd829cf0  running       true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
+$> pawaanpuctl guest drain builder-fd829cf0 --reboot --detach
+builder-fd829cf0
 ```
 
 The first task ends normally on its machine. A task that arrives now finds both in drain, waits, and continues on the first that returns:
@@ -190,7 +190,7 @@ The first task ends normally on its machine. A task that arrives now finds both 
 >> Selecting a virtual machine of the runtime builders on the host localhost:8446...
 Waiting for a machine of the host localhost:8446: 2 drain-reboot
 Waiting for a machine of the host localhost:8446: 1 drain-reboot, 1 starting
-Using the virtual machine builder-b1707a9f
+Using the virtual machine builder-fd829cf0
 ```
 
 {{< sequence "A reboot during a task, with one machine" >}}
@@ -221,13 +221,13 @@ Without `--detach`, `drain` returns when no one is connected, and `drain --reboo
 
 ```console
 $> pawaanpuctl guest drain --all
+builder-eb8363dd
+builder-fd829cf0
 $> pawaanpuctl guest list
-ID                STATE  HEALTHY  OWNER  EXPIRES  ACTIONS
-builder-46f89d74  drain  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
-builder-b1707a9f  drain  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
+ID                STATE  HEALTHY  OWNER  EXPIRES  CPU     DISK         ACTIONS
+builder-eb8363dd  drain  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
+builder-fd829cf0  drain  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
 $> pawaanpuctl guest undrain --all
-builder-46f89d74
-builder-b1707a9f
 ```
 
 ## 6. Restart the host
@@ -239,9 +239,9 @@ $> kill $hostd; wait $hostd
 $> pawaanpu-hostd -c hostd.yml 2>> hostd.log &
 $> hostd=$!
 $> sleep 7; pawaanpuctl guest list
-ID                STATE    HEALTHY  OWNER  EXPIRES  ACTIONS
-builder-46f89d74  running  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
-builder-b1707a9f  running  true     olga   never    start,stop,reboot,drain,undrain,share,destroy
+ID                STATE    HEALTHY  OWNER  EXPIRES  CPU     DISK         ACTIONS
+builder-eb8363dd  running  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
+builder-fd829cf0  running  true     olga   never    0.00/2  0.2/1.9 GiB  start,stop,reboot,drain,undrain,share,destroy
 ```
 
 The commands that were running are interrupted, so put the machines in drain first. A machine that you had stopped stays off, and one in `drain` stays in drain.
@@ -251,13 +251,13 @@ The commands that were running are interrupted, so put the machines in drain fir
 Olga shares one machine with the AI client:
 
 ```console
-$> pawaanpuctl guest share builder-46f89d74 assistant
+$> pawaanpuctl guest share builder-eb8363dd assistant
 ```
 
 With the `hosts` option of [`pawaanpu-mcp`](../mcp.md#virtual-machines-for-ai-clients), the machine appears in `vm_list` of the assistant:
 
 ```json
-{"machines":[{"flavor":"builder","host":"host1","labels":{"flavor":"builder"},"persistent":true,"runtime_id":"builder-46f89d74","shared_by":"olga","state":"running"}],"total":1}
+{"machines":[{"flavor":"builder","host":"host1","labels":{"flavor":"builder"},"persistent":true,"runtime_id":"builder-eb8363dd","shared_by":"olga","state":"running"}],"total":1}
 ```
 
 The assistant can create workspaces and run commands in it. These are the answers to `vm_destroy`, and to `workspace_create` during a drain:
@@ -275,17 +275,17 @@ Everyone sees the events of their own machines:
 
 ```console
 $> pawaanpuctl guest events
-2026-12-30 11:43:01  vm.created        builder-b1707a9f  actor=olga  owner=olga  persistent
-2026-12-30 11:43:08  vm.ready          builder-b1707a9f  actor=olga  owner=olga  persistent
-2026-12-30 11:43:08  vm.created        builder-46f89d74  actor=olga  owner=olga  persistent
-2026-12-30 11:43:14  vm.ready          builder-46f89d74  actor=olga  owner=olga  persistent
-2026-12-30 11:43:43  vm.draining       builder-46f89d74  actor=olga  owner=olga  state=drain-reboot  persistent  (reboot within 30m0s)
-2026-12-30 11:43:43  vm.draining       builder-b1707a9f  actor=olga  owner=olga  state=drain-reboot  persistent  (reboot within 1h0m0s)
-2026-12-30 11:43:49  vm.rebooting      builder-b1707a9f  actor=olga  owner=olga  persistent  (drain: without connections)
-2026-12-30 11:43:57  vm.rebooting      builder-46f89d74  actor=olga  owner=olga  persistent  (drain: without connections)
-2026-12-30 11:43:57  vm.started        builder-b1707a9f  actor=olga  owner=olga  persistent  (drain: without connections)
-2026-12-30 11:44:05  vm.started        builder-46f89d74  actor=olga  owner=olga  persistent  (drain: without connections)
-2026-12-30 11:44:21  vm.shared         builder-46f89d74  actor=olga  owner=olga  member=assistant  persistent
+2026-12-30 11:43:01  vm.created        builder-fd829cf0  actor=olga  owner=olga  persistent
+2026-12-30 11:43:08  vm.ready          builder-fd829cf0  actor=olga  owner=olga  persistent
+2026-12-30 11:43:08  vm.created        builder-eb8363dd  actor=olga  owner=olga  persistent
+2026-12-30 11:43:14  vm.ready          builder-eb8363dd  actor=olga  owner=olga  persistent
+2026-12-30 11:43:43  vm.draining       builder-eb8363dd  actor=olga  owner=olga  state=drain-reboot  persistent  (reboot within 30m0s)
+2026-12-30 11:43:43  vm.draining       builder-fd829cf0  actor=olga  owner=olga  state=drain-reboot  persistent  (reboot within 1h0m0s)
+2026-12-30 11:43:49  vm.rebooting      builder-fd829cf0  actor=olga  owner=olga  persistent  (drain: without connections)
+2026-12-30 11:43:57  vm.rebooting      builder-eb8363dd  actor=olga  owner=olga  persistent  (drain: without connections)
+2026-12-30 11:43:57  vm.started        builder-fd829cf0  actor=olga  owner=olga  persistent  (drain: without connections)
+2026-12-30 11:44:05  vm.started        builder-eb8363dd  actor=olga  owner=olga  persistent  (drain: without connections)
+2026-12-30 11:44:21  vm.shared         builder-eb8363dd  actor=olga  owner=olga  member=assistant  persistent
 ```
 
 Add `--follow` to wait for the new ones. The auditor sees the events of all the users, and can send them to another system with [`pawaanpu-events`](../events.md#follow-the-virtual-machines-of-a-host). This small receiver saves them in a file:
@@ -327,21 +327,21 @@ $> python3 receiver.py &
 $> receiver=$!
 $> pawaanpu-events -c events.yml 2> events.log &
 $> events=$!
-$> sleep 3; pawaanpuctl $assistant guest destroy builder-46f89d74
-ERROR: PERMISSION_DENIED: destroy of builder-46f89d74 not permitted
+$> sleep 3; pawaanpuctl $assistant guest destroy builder-eb8363dd
+ERROR: PERMISSION_DENIED: destroy of builder-eb8363dd not permitted
 $> sleep 2; tail -n 1 audit.jsonl | jq '{id, source, type, subject, payload: .data.payload}'
 {
   "id": "49f65629e7c9239d:21",
   "source": "pawaanpu://hosts/host1",
   "type": "io.mottainai.pawaanpu.vm.denied",
-  "subject": "builder-46f89d74",
+  "subject": "builder-eb8363dd",
   "payload": {
     "action": "destroy",
     "actor": "assistant",
     "flavor": "builder",
     "owner": "olga",
     "persistent": true,
-    "reason": "PERMISSION_DENIED: destroy of builder-46f89d74 not permitted"
+    "reason": "PERMISSION_DENIED: destroy of builder-eb8363dd not permitted"
   }
 }
 ```
@@ -353,8 +353,8 @@ A real receiver must also [check the signature](events.md) of the messages. This
 Stopping `pawaanpu-hostd` doesn't remove the persistent machines. Destroy them first:
 
 ```console
-$> pawaanpuctl guest destroy builder-46f89d74
-$> pawaanpuctl guest destroy builder-b1707a9f
+$> pawaanpuctl guest destroy builder-eb8363dd
+$> pawaanpuctl guest destroy builder-fd829cf0
 $> kill $events $receiver $hostd
 $> cd && rm -r ~/pawaanpu-fleet
 ```
@@ -366,7 +366,7 @@ $> cd && rm -r ~/pawaanpu-fleet
 - **AI clients:** `pawaanpu-mcp` keeps an unused connection for 10 minutes, so a drain can last that much longer.
 - **Sudden end of the host:** the machines restart as after a power failure, with their disk. The event `vm.stopped` is missing: you see two `vm.started` in a row.
 - **Turned off from inside:** a machine that runs `poweroff` becomes `stopped` and stays off until `guest start`.
-- **Certificates:** the host renews those of a machine at every start. They last a year. The event `vm.certificate_expiring` arrives 30 days before the end: a reboot is enough.
+- **Certificates:** the host renews those of a machine at every start. They last a year. The event `vm.certificate_expiring` arrives 30 days before the end: a reboot is enough. `--ttl` and `guest renew` are only for the temporary machines: here they are refused.
 
 ## If something doesn't work
 

@@ -51,7 +51,7 @@ listeners:
       delegated_policy: build
 ```
 
-To separate the commands of the users, also set [`delegated_isolation`](isolation.md#assign-a-profile).
+To separate the commands of the users, also set [`delegated_isolation`](isolation.md#assign-a-profile). [Give each user of the gateway its own isolation](getting-started/delegated-isolation.md) is a complete example.
 
 A delegated user is never an administrator of the runtime.
 

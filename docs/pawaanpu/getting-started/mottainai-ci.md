@@ -179,7 +179,7 @@ manage:
     - {users: [mottainai-agent], flavors: [ci]}
 ```
 
-On the agent, replace the options of QEMU in `/etc/mottainai/pawaanpu/config.yml` with the host and the flavor:
+On the agent, replace the options of QEMU in `/etc/mottainai/pawaanpu/config.yml` with the host and the default flavor:
 
 ```yaml
 runtimes:
@@ -191,6 +191,21 @@ runtimes:
 ```
 
 `agent.crt` is a client certificate with the name `mottainai-agent`. The tasks don't change: they still use `type: pawaanpu-vm` and `remote: sandbox`.
+
+A task can choose another flavor with the field `image`. The flavor already contains the disk, the CPUs and the memory:
+
+```yaml
+type: pawaanpu-vm
+remote: sandbox
+image: ci-large
+queue: vms
+script:
+  - make test
+```
+
+Without `image`, the task gets the `flavor` of the runtime. If you remove it from the configuration of the agent, every task must write its own. The host accepts only the flavors that `access` permits to the certificate of the agent: all its tasks can use them, so give different agents to the projects that need different flavors.
+
+The images must be ready on the host, otherwise the task fails with `FLAVOR_NOT_READY`: [prepare them first](image-remotes.md#4-wait-for-the-image).
 
 The agent renews the machine while the task runs and destroys it at the end. If the agent disappears, the host removes the machine after 10 minutes. Set `ttl` next to `flavor` for another duration.
 

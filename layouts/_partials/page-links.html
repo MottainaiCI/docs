@@ -3,6 +3,7 @@
   {{- if .HasChildren -}}
     {{- range .Children -}}
       {{- $pages = $pages | append .Page -}}
+      {{- range .Children }}{{ $pages = $pages | append .Page }}{{ end -}}
     {{- end -}}
   {{- else -}}
     {{- $pages = $pages | append .Page -}}

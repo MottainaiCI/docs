@@ -21,6 +21,27 @@ menu?.addEventListener("click", () => {
   menu.setAttribute("aria-expanded", String(sidebar.classList.toggle("is-open")));
 });
 
+// The menu remains where it was when the page changes. The current page is always
+// visible, also if it was opened from elsewhere.
+const menuScroll = sidebar?.querySelector(".sidebar-scroll");
+if (menuScroll) {
+  const key = "mottainai-docs-menu";
+  try {
+    menuScroll.scrollTop = Number(sessionStorage.getItem(key)) || 0;
+  } catch {}
+  const current = menuScroll.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+  const { top, bottom } = menuScroll.getBoundingClientRect();
+  const end = Math.min(bottom, innerHeight); // At the top of a page the header moves the menu down.
+  if (current && (current.top < top || current.bottom > end)) {
+    menuScroll.scrollTop += (current.top + current.bottom - top - end) / 2;
+  }
+  addEventListener("pagehide", () => {
+    try {
+      sessionStorage.setItem(key, String(menuScroll.scrollTop));
+    } catch {}
+  });
+}
+
 const search = document.querySelector("#search");
 const query = document.querySelector("#search-query");
 const status = document.querySelector("#search-status");

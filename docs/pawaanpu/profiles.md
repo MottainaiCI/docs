@@ -49,6 +49,8 @@ $> export PAWAANPU_PROFILE=build1
 $> pawaanpuctl workspace list
 ```
 
+To choose a profile from a list and browse its content, use the [terminal UI](tui.md): `pawaanpuctl tui`.
+
 ## 3. Use a host with several machines
 
 A profile with only `--host` is for the commands that manage the machines. To enter one of them, add its name:
