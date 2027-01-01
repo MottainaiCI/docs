@@ -304,7 +304,8 @@ Each chapter starts from here, runs the request and shows the result:
 | [Codex](codex.md) | OpenAI |
 | [OpenCode](opencode.md) | The provider that you choose, also local |
 | [Pi](pi.md) | The provider that you choose, also local |
-| [Any of them with Ollama](ollama.md) | Your computer |
+| [VS Code](../../vscode.md) | The provider that you choose |
+| [The first four with Ollama](ollama.md) | Your computer |
 
 To use workspaces with a different network or architecture from the same AI client, continue with [several profiles and ARM64](profiles.md).
 

@@ -82,11 +82,14 @@ If a long build reads a file near its end, increase `default_ttl` on the node. T
 ```yaml
 secrets:
   default_ttl: 30m    # When the client doesn't set a duration
+  max_ttl: 0          # The longest duration that a client can ask, 0: no limit
   max_size: 1MiB      # Of each value
   max_secrets: 256    # On the whole node
 ```
 
-These are the default values. A restart of the daemon deletes every secret and ends the commands.
+These are the default values. With `max_ttl: 1h`, a request for two hours is refused, not shortened. If you use the Mottainai agent, leave room for its tasks: it asks for a little more than their timeout, or 24 hours without one.
+
+A restart of the daemon deletes every secret and ends the commands.
 
 ## Store it once, use it many times
 
@@ -96,8 +99,8 @@ With the [REST gateway](gateway.md), the [SDK](sdk.md) or the [MCP server](mcp.m
 $> pawaanpuctl secret inject registry ./token --ttl 1h
 sec-e9cce1daad3271ecdf99
 $> pawaanpuctl secret list
-ID                        NAME      STATE   EXPIRES
-sec-e9cce1daad3271ecdf99  registry  active  2026-12-29 22:15:28
+ID                        NAME      STATE   WORKSPACE  EXPIRES
+sec-e9cce1daad3271ecdf99  registry  active             2026-12-29 22:15:28
 ```
 
 A secret belongs to the identity that stored it, so use the same certificate or token for both steps. `pawaanpuctl run` accepts only local files, not IDs.
@@ -113,6 +116,40 @@ $> jq -n --arg ws "$ws" --arg sec "$sec" \
 ```
 
 For an AI client, store the secret yourself with the certificate of the client. The AI client then sees the ID and passes it to `exec_start`, but doesn't receive the value from the tools.
+
+## Bind a secret to a workspace
+
+A secret normally belongs only to its owner: it works in all their workspaces and remains when they are removed. With `--workspace` it belongs also to one workspace:
+
+```console
+$> pawaanpuctl secret inject registry ./token --workspace $ws --ttl 1h
+```
+
+| | Without `--workspace` | With `--workspace` |
+| --- | --- | --- |
+| Commands that can use it | In all your workspaces | Only in that workspace |
+| When the workspace is removed | It remains, until it expires | It's deleted at once |
+| Name | You can repeat it | Unique among your active secrets of the workspace |
+| New value | Store another secret, with another ID | `--replace`, with the same ID |
+
+You can't move it to another workspace: store it again there.
+
+### Replace its value
+
+When a credential changes, load the new one with the same name:
+
+```console
+$> pawaanpuctl secret inject registry ./new-token --workspace $ws --ttl 1h --replace
+```
+
+The ID doesn't change, so a CI job or an AI client that already has it continues to work. The expiration starts again from now.
+
+- **Commands that read the file** find the new value at the next read. They never see a file that is missing or incomplete.
+- **Commands that have it in a variable** keep the old value until they end. `pawaanpuctl` lists them, and the API returns them in `outdated_execution_ids`. Start them again if they need the new one.
+- **Without `--replace`**, a name that is already active is an error, so you don't overwrite a secret by mistake.
+- **If the secret is expired or revoked**, or the daemon was restarted, `--replace` stores a new one, with a new ID.
+
+Through the gateway, add `"workspace_id"` and `"replace": true` to the request. The answer is `200` if the value was replaced, `201` if the secret is new. In the Go SDK, use `ForWorkspace` and `Replacing`.
 
 ## Who can use them
 

@@ -55,9 +55,13 @@ Then add the server to the configuration of the AI client:
 }
 ```
 
+The links that go outside of the directories of `roots` are refused, also if another process creates them during a transfer. The links with an absolute path are always refused.
+
+For the editor, follow [Use Pawaanpu from VS Code](vscode.md).
+
 ## Remote clients
 
-`pawaanpu-mcp http` serves Streamable HTTP on `/mcp`. It uses the same authentication, delegation and `access` rules as the [REST gateway](gateway.md#authenticate-users). With OIDC, clients discover the identity provider from the server metadata.
+`pawaanpu-mcp http` serves Streamable HTTP on `/mcp`. It uses the same authentication, delegation and `access` rules as the [REST gateway](gateway.md#authenticate-users). With OIDC, clients discover the identity provider from the server metadata. A request in progress ends when the credentials expire; the commands already started continue until their timeout.
 
 ## Virtual machines for AI clients
 

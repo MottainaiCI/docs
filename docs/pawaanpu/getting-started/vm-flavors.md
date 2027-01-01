@@ -177,6 +177,7 @@ $> sleep 1; grep 'management started' hostd.log
 | `vms.ttl`, `max_ttl` | How long a machine lives, by default and at most for each request: `90m`, `12h`, `7d`. The owner can renew it. |
 | `vms.ca_validity` | How long a machine can live with all its renewals. The default is `30d`. |
 | `vms.member_validity` | How long [a member](#8-share-a-machine) can stay connected without interruptions. The default is `1h`. |
+| `vms.strict_revocation` | `true` refuses the connections to a machine until it confirms [the removal of a member](#if-the-machine-doesnt-confirm). The default is `false`. |
 | `access.flavors` | Who can create which flavors. |
 
 Clients choose only the name of a flavor. They can't change its image, its resources or the arguments of QEMU.
@@ -362,7 +363,7 @@ ERROR: NOT_FOUND: guest small-18e13e13 not found
 $> pawaanpuctl guest destroy $vm
 ```
 
-Bob is out immediately, also if he saved his certificate. `pawaanpu-hostd` signs a list of revoked certificates with the CA of the machine, and the daemon inside verifies the signature, then:
+If the machine answers, Bob is out immediately, also if he saved his certificate. `pawaanpu-hostd` signs a list of revoked certificates with the CA of the machine, and the daemon inside verifies the signature, then:
 
 - refuses the certificates of Bob, on new connections and on those already open;
 - ends his sessions, his terminals and **all his running commands**, also those that he started to continue alone;
@@ -372,9 +373,27 @@ If Alice shares the machine with Bob again, he receives a new certificate and en
 
 | Case | What happens |
 | --- | --- |
-| The image has an older daemon, or it doesn't answer | The host closes all the connections of the machine, also those of Alice, that connects again. A certificate saved by Bob works until its end, at most `vms.member_validity`. `guest events` says `certificates not revoked by the machine`: to be sure, destroy the machine. |
+| The machine is suspended, or its daemon doesn't answer | Bob is removed, but [the revocation is pending](#if-the-machine-doesnt-confirm). |
 | The host can't save the change, for example because the disk is full | `unshare` fails with `INTERNAL` and nothing changes: Bob is still in the list. Free some space and repeat it. |
 | Nobody removes Bob | His certificate lasts `vms.member_validity`, by default an hour. `pawaanpuctl` asks for a new one at each command, but **a `run` of a member that stays connected ends after this time**: at the end of the certificate its connection is closed and the command is terminated. For a longer one raise `member_validity`, or use `run --detach`: it continues, and `logs` and `wait` connect again with a new certificate. The commands of the owner don't have this limit. |
+
+### If the machine doesn't confirm
+
+Bob is removed in any case: the host doesn't give him other certificates. But the machine doesn't know it yet, so the host closes all its connections, also those of Alice, that can connect again, and retries: after 5 seconds, then at most every 30. `unshare` writes a warning and waits for the confirmation, up to `--wait` (5 minutes). If it doesn't arrive the command fails, and the host continues to try, also after a restart of `pawaanpu-hostd`. To try immediately, repeat `unshare`.
+
+In the meantime, choose what is more important with `vms.strict_revocation`:
+
+| `strict_revocation` | Until the machine confirms |
+| --- | --- |
+| `false`, the default | Alice and the others can work. A certificate saved by Bob works too, until its end: at most `vms.member_validity`. |
+| `true` | **Nobody can connect through the host**, not even Alice, until the machine confirms or the certificates of Bob expire. Also when the machine answers, the new connections are refused for a moment during `unshare`. |
+
+- **To end it at once:** `guest reboot`, for a [persistent machine](persistent-vms.md). At each start the machine has a new CA, so the old certificates aren't valid anymore. Destroy a temporary one.
+- **With an older daemon**, that doesn't know the lists, the confirmation never arrives: the revocation is completed when the certificates of Bob expire.
+- **To follow it:** the events `vm.unshared`, with the state `revocation_pending`, and `vm.access_revoked` at the end. With `guest list --json`, Alice sees `revocation_pending` with the names, and `access_blocked` if the host refuses the connections.
+- `strict_revocation` protects only the ports of `pawaanpu-hostd`. If your `args` make the machine reachable in another way, those connections aren't blocked.
+
+### Use more computers
 
 You can also use the same machine **from several computers**. The host recognizes a person by the name in the certificate, so create a certificate with the same name for each computer. For the same reason, be careful who can get a certificate with your name.
 
@@ -512,7 +531,8 @@ $> cd && rm -r ~/pawaanpu-flavors
 | `VM_FAILED: the machine didn't renew its certificate` | The daemon in the machine doesn't answer. The expiration hasn't changed: retry before it. |
 | `VM_FAILED: the machine didn't start` | The reason is in the log of the host, on the line `vm creation failed`, with the last messages of the console. |
 | `flavor …: no such file or directory` at start | The path of `image`, and that the user of `pawaanpu-hostd` can read it. |
-| `RESOURCE_EXHAUSTED` | A limit of `vms`. See the machines with `guest list`. |
+| `RESOURCE_EXHAUSTED` | A limit of `vms`: see the machines with `guest list`. If the message is about the requests, a limit of [`manage.limits`](../remote.md#start-and-stop-the-guests). |
+| `didn't confirm the revocation` | The machine doesn't answer: [what you can do](#if-the-machine-doesnt-confirm). |
 | `NOT_AVAILABLE: the creation and the removal of the machines aren't enabled on this host` | `vms.enabled` is `false`, or there are no flavors. |
 | `NOT_FOUND: flavor …` | The rules `flavors` in `manage.access`. |
 | `vsock not available` | Load `vhost_vsock`, or set `transport: tcp` in the flavor for an image that listens on TCP. |

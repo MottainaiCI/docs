@@ -62,6 +62,53 @@ A `deny` entry wins over `allow`. These permissions are available:
 
 A policy limits the API, not the processes. A client with `execution.start` can run any command as the execution user, so it can read and write files and use the network even without the `filesystem` permissions. To limit the processes, assign an [isolation profile](isolation.md).
 
+## Limits for each client
+
+The node has limits for everyone together, such as 16 commands at the same time. Without others, one client can use them all. `limits` gives each client its own part:
+
+```yaml
+limits:
+  per_identity:
+    max_sessions: 16
+    max_executions: 8      # Running
+    max_transfers: 2       # Prepared or in progress
+    max_workspaces: 10
+    max_secrets: 32        # Active
+  per_connection:
+    handshake_timeout: 10s # By default 20s
+    idle_timeout: 5m       # By default 0: never closed
+
+workspaces:
+  max_workspaces: 200      # Of all the clients
+
+policies:
+  ci:
+    allow: [workspace.*, execution.*, archive.*]
+    limits: {max_workspaces: 50, max_executions: 16}
+```
+
+These values are an example. A limit that you don't write, or `0`, doesn't exist. The limits of a policy replace only the values that they contain: the clients of `ci` still have `max_sessions: 16`.
+
+Over a limit, the request is refused and the answer says which one:
+
+```console
+$> pawaanpuctl workspace create
+ERROR: limit of the identity reached: max_workspaces is 10
+```
+
+What is already active isn't stopped, also if you lower a limit and restart the daemon.
+
+| Limit | How to choose it |
+| --- | --- |
+| `max_sessions` | Each open client has one. A client that is interrupted without closing leaves it until `sessions.default_ttl`, an hour: don't use a low value. |
+| `max_transfers` | Lower than `planes.data.max_concurrent_transfers`, by default 4. Otherwise one client can still use them all. |
+| `max_executions` | Lower than `execution.max_concurrent`, by default 16. |
+| `idle_timeout` | The clients connect again by themselves at the next request. |
+
+- **Who counts as one client:** the name of the certificate, the user of a Unix socket, or each user of a [gateway](gateway.md). If many jobs share a certificate, they also share the limits: give them a policy with higher ones.
+- **Who doesn't have them:** the administrators of the whole node, so they can always intervene. An administrator of a [namespace](#separate-clients-with-a-namespace) has them.
+- **What they don't do:** they don't stop who opens connections without a certificate. For that, use `handshake_timeout`, `access.max_connections` and a firewall. For the memory and the CPU of the commands, use the [limits of an isolation profile](isolation.md).
+
 ## One listener for each integration
 
 `transports` provides one listener each for vsock, TCP and Unix sockets. Add entries under `listeners` when integrations need different addresses, CAs or permissions on the same runtime. Each entry opens all three planes.

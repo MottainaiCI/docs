@@ -63,7 +63,7 @@ nodes:
     remote: macaroni
 ```
 
-`connection` is a name of `lxd-conf/config.yml`: `local-incus`, `local-lxd` or a remote server that you add. The containers use the profile `default`, that must have a disk and a network.
+`connection` is a name of `lxd-conf/config.yml`: `local-incus`, `local-lxd` or a remote server that you add. For a server of LXD write also `connection_type: lxd-6`. The containers use the profile `default`, that must have a disk and a network.
 
 ```console
 $> cd lxd-compose
@@ -164,6 +164,10 @@ touch: cannot touch '/etc/x': Read-only file system
 Change `config.yml.tmpl`, or build a new version, and run `apply` again. Existing containers are kept. The restart of the daemon ends the commands in progress: `install.sh` doesn't wait for them.
 
 To renew a certificate, delete the directory of the node in `common/pki` and run `apply`. They last one year.
+
+## Create also the Incus cluster
+
+To create also the cluster of Incus that contains the nodes see [Incus with OVN: the cluster with one command](../use-cases/incus-ovn/compose.md). It installs the daemon on its nodes with the files of this page, and a workspace can then [start these containers in the cluster](../use-cases/incus-ovn/workspaces.md#a-service-with-lxd-compose-step-by-step).
 
 ## If something doesn't work
 

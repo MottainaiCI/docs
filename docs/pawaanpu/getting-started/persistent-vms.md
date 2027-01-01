@@ -374,7 +374,7 @@ $> cd && rm -r ~/pawaanpu-fleet
 | --- | --- |
 | `persistent machines of the flavor … not permitted` | The user needs a rule with `persistent`. `flavors` isn't enough. |
 | `no machine found` in the log of the task | The labels of `select`, and that the machine is shared with the user of the agent's certificate. |
-| `1 not reachable` in the log of the task | The machine is on but its daemon doesn't answer. Read its `console.log` in `state/vms/persistent/<id>`. |
+| `1 not reachable` in the log of the task | The machine is on but its daemon doesn't answer. Read its `console.log` in `state/vms/persistent/<id>`, and `console.log.1` for the older output. |
 | `drain --reboot` takes a long time | Someone is still connected, for example with an open shell. The machine reboots at the end of `--max-wait`. |
 | The machine takes a minute to turn off | It doesn't react to the power button. Install `acpid` or the equivalent in the image. |
 

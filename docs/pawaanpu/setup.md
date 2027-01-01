@@ -67,6 +67,8 @@ $> pawaanpuctl pki -d pki client alice
 
 Copy `ca.crt`, `server.crt` and `server.key` to `/etc/mottainai-pawaanpu/tls` on the machine of the runtime. Keep `ca.key` off that machine: whoever holds it can create a client.
 
+A certificate lasts a year. The daemon writes a warning 30 days before the end: [renew it](lifetimes.md#renew-a-certificate) with `pki renew`.
+
 ## Configure the daemon
 
 The daemon reads `/etc/mottainai-pawaanpu/config.yml`. Without a file it uses the default values, with vsock and the Unix sockets enabled and TCP disabled. `make install` writes a sample with every option to `config.yml.example`.

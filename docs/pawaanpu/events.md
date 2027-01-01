@@ -83,7 +83,8 @@ The client certificate receives the events of its own machines. To receive those
 | --- | --- |
 | `vm.created`, `vm.ready`, `vm.failed` | The creation starts, ends or fails |
 | `vm.renewed`, `vm.removed` | The expiration moves with [the certificate of the machine](lifetimes.md#how-a-renewal-works), or the machine disappears. `reason` tells why. |
-| `vm.shared`, `vm.unshared` | A user can enter, or not anymore |
+| `vm.shared`, `vm.unshared` | A user can enter, or not anymore. In `vm.unshared`, `state` is `revoked`, or `revocation_pending` if [the machine didn't confirm](getting-started/vm-flavors.md#if-the-machine-doesnt-confirm). |
+| `vm.access_revoked` | A pending revocation is completed |
 | `vm.draining`, `vm.undrained` | A drain starts or is cancelled |
 | `vm.rebooting`, `vm.stopped`, `vm.started`, `vm.paused`, `vm.resumed` | The machine changes state |
 | `vm.certificate_expiring` | 30 days before the certificates of a persistent machine expire. Reboot it. |

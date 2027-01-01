@@ -1,9 +1,10 @@
-{{- /* Modules on a grid. YAML: columns, zones (list of {title, at: [column, row, last column, last row]}),
+{{- /* Modules on a grid. YAML: columns, zones (list of {title, at: [column, row, last column, last row], outer: true if it contains other zones}),
 nodes (list of {id, title, detail: [lines], at: [column, row], main}) and edges (list of {from, to, text, both}).
 An edge connects two nodes of the same row or column, or goes through the space under the first row. */ -}}
 {{- $d := .Inner | transform.Unmarshal -}}
 {{- $width := 800.0 -}}{{- $gapX := 44.0 -}}{{- $gapY := 66.0 -}}{{- $h := 74.0 -}}
-{{- $margin := 14.0 -}}{{- $top := cond (isset $d "zones") 32.0 6.0 -}}
+{{- $outer := gt (len (where ($d.zones | default slice) "outer" true)) 0 -}}
+{{- $margin := cond $outer 24.0 14.0 -}}{{- $top := cond $outer 54.0 (cond (isset $d "zones") 32.0 6.0) -}}
 {{- $w := div (sub (sub $width (mul 2 $margin)) (mul $gapX (sub $d.columns 1))) $d.columns -}}
 {{- $box := dict -}}{{- $name := dict -}}{{- $rows := 0 -}}
 {{- range $d.nodes -}}
@@ -13,7 +14,7 @@ An edge connects two nodes of the same row or column, or goes through the space 
   {{- $box = merge $box (dict .id (dict "x" (add $margin (mul (sub $c 1) (add $w $gapX))) "y" (add $top (mul (sub $r 1) (add $h $gapY))) "w" (add (mul $w $span) (mul $gapX (sub $span 1))) "r" $r)) -}}
   {{- $name = merge $name (dict .id .title) -}}
 {{- end -}}
-{{- $height := add (add $top (mul $rows $h)) (add (mul (sub $rows 1) $gapY) 16) -}}
+{{- $height := add (add $top (mul $rows $h)) (add (mul (sub $rows 1) $gapY) (cond $outer 26 16)) -}}
 <figure class="diagram">
   <figcaption>{{ .Get 0 }}</figcaption>
   <div class="diagram-scroll" tabindex="0" role="group" aria-label="{{ .Get 0 }}">
@@ -23,8 +24,9 @@ An edge connects two nodes of the same row or column, or goes through the space 
       {{ $y := add $top (mul (sub (index .at 1) 1) (add $h $gapY)) }}
       {{ $x2 := add (add $margin (mul (sub (index .at 2) 1) (add $w $gapX))) $w }}
       {{ $y2 := add (add $top (mul (sub (index .at 3) 1) (add $h $gapY))) $h }}
-      <rect class="zone" x="{{ sub $x 11 }}" y="{{ sub $y 25 }}" width="{{ add (sub $x2 $x) 22 }}" height="{{ add (sub $y2 $y) 36 }}" rx="9"/>
-      <text class="section" x="{{ sub $x 2 }}" y="{{ sub $y 9 }}">{{ .title }}</text>
+      {{ $side := cond (isset . "outer") 21 11 }}{{ $up := cond (isset . "outer") 48 25 }}
+      <rect class="zone" x="{{ sub $x $side }}" y="{{ sub $y $up }}" width="{{ add (sub $x2 $x) (mul 2 $side) }}" height="{{ add (sub $y2 $y) (add $up $side) }}" rx="9"/>
+      <text class="section" x="{{ sub $x (cond (isset . "outer") 12 2) }}" y="{{ sub $y (sub $up 16) }}">{{ .title }}</text>
     {{ end }}
     {{ range $e := $d.edges }}
       {{ $a := index $box $e.from }}{{ $b := index $box $e.to }}

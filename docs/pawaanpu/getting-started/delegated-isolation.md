@@ -97,7 +97,7 @@ listeners:
 | `delegated_policy` | The operations of all the delegates. A `policy` in `identities` replaces it for one user. |
 | `delegated_isolation` | The profile of the delegates without a rule of their own |
 | `identities` | The exceptions, by complete name: no wildcards, and no groups of the gateway |
-| `isolation_allowed` | The other profiles that this user can request |
+| `isolation_allowed` | The other profiles that this user can request. Without it, those of the listener; with `[]`, none. |
 
 **Never forget `delegated_isolation`**, with the most closed profile. [Step 7](#7-what-happens-without-the-default) shows what happens without it.
 

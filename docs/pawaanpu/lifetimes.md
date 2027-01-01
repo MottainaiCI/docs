@@ -110,10 +110,110 @@ $> while sleep 4h; do pawaanpuctl guest renew $vm --ttl 8h || break; done
 | Of a persistent machine | A year | Each start of the machine | Nobody can enter until a reboot. The event `vm.certificate_expiring` arrives 30 days before. |
 | Of the owner, in a machine | 30 days, or `ca_validity` in a temporary one | Each command of `pawaanpuctl` | The connection closes |
 | Of a member, in a machine | `member_validity` | Each command of `pawaanpuctl` | The connection closes and the command that it was following ends |
-| Of a client of a normal node | A year, or `pki --validity` | You | The connections and the sessions close, and the client can't enter |
+| [Of a service](#the-certificates-of-the-services): a normal node, `pawaanpu-hostd`, the gateway, the MCP server | A year, or `pki --validity` | You, with [`pki renew`](#renew-a-certificate) | The clients refuse the new connections. The commands on the node continue. |
+| Of a client of a normal node | A year, or `pki --validity` | You, with [`pki renew`](#renew-a-certificate) | The connections and the sessions close, and the client can't enter |
 | Of a user of the gateway | `delegation.lifetime`, one hour | The gateway | A terminal or an output that is open closes |
 
-`member_validity` isn't how long a person is invited: a member can enter until the owner uses `unshare`, that [works immediately](getting-started/vm-flavors.md#8-share-a-machine). It's only how long a single connection can stay open.
+`member_validity` isn't how long a person is invited: a member can enter until the owner uses `unshare`, that [works immediately](getting-started/vm-flavors.md#8-share-a-machine) if the machine answers. If it doesn't, a certificate saved by the member is valid at most for this time, or nobody can connect with [`strict_revocation`](getting-started/vm-flavors.md#if-the-machine-doesnt-confirm). It's only how long a single connection can stay open.
+
+## The certificates of the services
+
+Each service shows its own certificate to the clients. Nobody renews it automatically: [renew it](#renew-a-certificate) before the end.
+
+| Service | Files |
+| --- | --- |
+| `mottainai-pawaanpu` | `cert` and `key` of `tls_profiles.<name>`, for vsock, TCP and the metrics with TLS |
+| `pawaanpu-hostd` | `manage.cert` and `manage.key` |
+| `pawaanpu-gateway` | `cert` and `key` |
+| `pawaanpu-mcp http` | `http.cert` and `http.key` |
+
+**No restart is needed**: each new connection reads the files, and those already open continue. In a virtual machine created by `pawaanpu-hostd` you have nothing to do: the first two rows of the table above explain it.
+
+### The warning in the log
+
+From 30 days before the end, each service writes a warning at its start and then once a day:
+
+```
+the certificate /etc/mottainai-pawaanpu/tls/server.crt expires on 2027-01-31: replace it
+```
+
+- **After the end** the message becomes `expired on …, the clients refuse it`.
+- **A certificate of less than three months** is reported in the last third of its life.
+- **A certificate of less than 31 days** is reported only when it's expired, because who uses it renews it with a program.
+
+### Renew a certificate
+
+`pki renew` works on the computer that has the CA, where you used `pki server` and `pki client`:
+
+```console
+$> pawaanpuctl pki -d pki renew server
+pki/server.crt: renewed, it expires on 2028-01-01
+$> scp pki/server.crt root@build1.example.org:/etc/mottainai-pawaanpu/tls/server.crt
+```
+
+Only `server.crt` changes. The names, the addresses and the key remain the same, so **you copy one file, and it isn't secret**. Then verify what the clients receive:
+
+```console
+$> openssl s_client -connect build1.example.org:8443 </dev/null 2>/dev/null | openssl x509 -noout -enddate
+notAfter=Jan  1 14:17:02 2028 GMT
+```
+
+For a client it's the same: `pki renew alice`, then give `alice.crt` to the person. The name doesn't change, so the workspaces still belong to `alice`.
+
+| Option | Meaning |
+| --- | --- |
+| `--before 30d` | Renew only if the certificate ends within 30 days. Without it, always. |
+| `--validity 90d` | The new duration. Without it, that of the old certificate. |
+
+With `--before` you can execute it every day, for more certificates together:
+
+```bash
+#!/bin/sh -e
+cd /srv/pawaanpu
+pawaanpuctl pki -d pki renew server gateway --before 30d
+scp pki/server.crt root@build1.example.org:/etc/mottainai-pawaanpu/tls/
+scp pki/gateway.crt root@gateway.example.org:/etc/mottainai-pawaanpu/tls/
+```
+
+The copy of a certificate that didn't change has no effect.
+
+- **Keep `ca.key` away from the nodes**, also if it would be easier to renew there: who has it can create any client.
+- **A certificate never lasts longer than its CA.** When nothing is left, the command says `it already lasts until the end of the CA`.
+- **An expired certificate** can be renewed in the same way.
+- **The old certificate remains valid** until its end.
+
+### When you need a new key
+
+If the key was stolen, or a name or an address changes, `renew` isn't enough: create another certificate. `pki` never overwrites a key, so use another directory:
+
+```console
+$> mkdir -m 700 new
+$> cp pki/ca.crt pki/ca.key new/
+$> pawaanpuctl pki -d new server server build1.example.org 192.0.2.10
+```
+
+Copy `new/server.key` and `new/server.crt` to a private directory of the node, and there:
+
+```console
+$> cp server.key /etc/mottainai-pawaanpu/tls/server.key
+$> cp server.crt /etc/mottainai-pawaanpu/tls/server.crt
+```
+
+`cp` on a file that exists keeps its owner and its permissions. Between the two commands the key and the certificate don't match: the gateway and the MCP server continue with the previous certificate, while the daemon and `pawaanpu-hostd` refuse the new connections. At the end keep the new files in `pki`, and remove `new`, that contains a copy of the key of the CA.
+
+Who stole the key of a server can still use it with the old certificate, until its end. To exclude it, [change the CA](#when-the-ca-changes).
+
+### With another CA
+
+The program that renews the certificates of Let's Encrypt or of your company can write the same files, without a restart. Use the file with the whole chain, `fullchain.pem` for certbot. The clients must know that CA, with `--ca`. Don't use a public CA as `client_ca`: who has one of its certificates could enter.
+
+### When the CA changes
+
+`client_ca` and `delegation_ca` are read only at the start. To change the CA without an interruption, write the old and the new one in the same file, restart the service, replace the certificates, and at the end remove the old CA and restart it again.
+
+## Secrets
+
+A [secret](secrets.md) lasts 30 minutes, or its `--ttl`. It doesn't depend on the workspace, unless you [bind it](secrets.md#bind-a-secret-to-a-workspace): then it's deleted with it. A restart of the daemon deletes all of them, while the workspaces remain. The administrator can set the longest duration with `secrets.max_ttl`.
 
 ## Commands that last hours
 

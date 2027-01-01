@@ -113,8 +113,8 @@ exe-fb5387cd42df3e183672  ws-a0aa227709cf3fe19102           exited     0     202
 $> pawaanpuctl secret inject deploy-token ./token
 sec-13301fb930d78e1455ea
 $> pawaanpuctl secret list
-ID                        NAME          STATE   EXPIRES
-sec-13301fb930d78e1455ea  deploy-token  active  2026-12-30 09:52:54
+ID                        NAME          STATE   WORKSPACE  EXPIRES
+sec-13301fb930d78e1455ea  deploy-token  active             2026-12-30 09:52:54
 ```
 
 ### See what happened
@@ -268,10 +268,10 @@ The values come from local files, so they don't appear in the arguments. The run
 | `run`, `shell`, `attach` | Start commands and use terminals |
 | `ps`, `logs`, `wait`, `cancel` | Follow and stop executions |
 | `tui` | [Browse everything](tui.md) from an interactive terminal |
-| `secret inject`, `list`, `revoke` | Manage secrets. The values are never returned. |
+| `secret inject`, `list`, `revoke` | Manage secrets. The values are never returned. `inject --workspace` [binds one to a workspace](secrets.md#bind-a-secret-to-a-workspace), and `--replace` updates it. |
 | `health`, `info`, `metrics`, `events` | Inspect the runtime |
 | `runtime-logs` | [Read the daemon log](#read-the-daemon-log-with-runtime-logs) as an administrator |
-| `guest flavors`, `create`, `renew`, `share`, `unshare`, `destroy` | [Create machines on a host](getting-started/vm-flavors.md) and remove them. With `create --persistent`, [they stay](getting-started/persistent-vms.md). |
+| `guest flavors`, `create`, `renew`, `share`, `unshare`, `destroy` | [Create machines on a host](getting-started/vm-flavors.md) and remove them. `unshare` [waits until the machine confirms](getting-started/vm-flavors.md#if-the-machine-doesnt-confirm), up to `--wait`. With `create --persistent`, [they stay](getting-started/persistent-vms.md). |
 | `guest list`, `start`, `stop`, `reboot`, `pause`, `resume` | [Control the machines of a host](remote.md#start-and-stop-the-guests) with `pawaanpu-hostd` |
 | `guest drain`, `undrain` | [Reboot or maintain a machine](getting-started/persistent-vms.md#5-reboot-without-breaking-the-tasks) without interrupting the work |
 | `guest events` | [Follow what happens](getting-started/persistent-vms.md#8-follow-what-happens) to the machines |
@@ -279,5 +279,6 @@ The values come from local files, so they don't appear in the arguments. The run
 | `remote add`, `list`, `remove` | [Servers of the images](getting-started/image-remotes.md) |
 | `image list`, `show`, `flavor` | [Find an image for the virtual machines](getting-started/image-remotes.md#2-choose-the-image) and write its flavor |
 | `pki ca`, `server`, `client` | Create certificates |
+| `pki renew` | [Extend certificates](lifetimes.md#renew-a-certificate), with the same key and names |
 
 Use `--json` for machine-readable output where available, and `pawaanpuctl <command> --help` for all the options.

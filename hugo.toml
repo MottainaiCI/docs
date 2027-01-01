@@ -387,6 +387,11 @@ weight = 30
 
 [[menus.pawaanpu]]
 parent = 'cases'
+pageRef = '/pawaanpu/use-cases/macaroni-iso-build'
+weight = 35
+
+[[menus.pawaanpu]]
+parent = 'cases'
 pageRef = '/pawaanpu/use-cases/rhel-image'
 weight = 40
 
@@ -435,6 +440,92 @@ weight = 75
 parent = 'kubernetes'
 pageRef = '/pawaanpu/use-cases/kubernetes/deploy'
 weight = 76
+
+[[menus.pawaanpu]]
+parent = 'cases'
+identifier = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn'
+weight = 80
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/cluster'
+weight = 81
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/compose'
+weight = 82
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/ovn'
+weight = 83
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/vlans'
+weight = 84
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/vlan-containers'
+weight = 85
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/vlan-router'
+weight = 86
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/floating-ip'
+weight = 87
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/load-balancer'
+weight = 88
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/acl'
+weight = 89
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/bgp'
+weight = 90
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/ids'
+weight = 91
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/operations'
+weight = 92
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/workspaces'
+weight = 93
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/k3s'
+weight = 94
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/dns'
+weight = 95
+
+[[menus.pawaanpu]]
+parent = 'incus-ovn'
+pageRef = '/pawaanpu/use-cases/incus-ovn/web-ui'
+weight = 96
 
 [[menus.pawaanpu]]
 name = 'AI clients (MCP)'
@@ -595,6 +686,11 @@ weight = 20
 parent = 'clients'
 pageRef = '/pawaanpu/mcp'
 weight = 30
+
+[[menus.pawaanpu]]
+parent = 'clients'
+pageRef = '/pawaanpu/vscode'
+weight = 32
 
 [[menus.pawaanpu]]
 parent = 'clients'

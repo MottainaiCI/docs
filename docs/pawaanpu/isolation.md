@@ -264,6 +264,19 @@ $> pawaanpuctl workspace create --isolation debian-arm64
 $> pawaanpuctl run --workspace-from . --isolation debian -- make test
 ```
 
+In `identities`, the absence of the option and an empty list are different:
+
+| `isolation_allowed` of an identity | Other profiles that the client can request |
+| --- | --- |
+| Absent | Those of the listener |
+| `[]` | None: only its own profile |
+| `[debian]` | Only `debian`, also if the listener has others |
+
+```yaml
+      identities:
+        - {name: bob, isolation: closed, isolation_allowed: []}
+```
+
 Without `--isolation`, the workspace gets the profile assigned to the client. A request for any other profile is refused. The gateway and the MCP server accept the same `isolation` field, and in a Mottainai task it's the `isolation` field. [Let an AI client use several isolation profiles](getting-started/ai-client/profiles.md) has a complete example, also for ARM64.
 
 ## Choose the network

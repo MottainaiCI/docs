@@ -146,19 +146,34 @@ For a complete example with its logs, follow [Reach virtual machines from anothe
 `pawaanpu-hostd` runs on the host of virtual machines and containers. It publishes each guest under a stable ID, so clients don't depend on a vsock CID that could change.
 
 {{< modules "Guests under stable names" >}}
-columns: 3
+columns: 4
 zones:
-  - {title: Hypervisor host, at: [2, 1, 3, 2]}
+  - {title: Host host1.example.org, at: [2, 1, 4, 2], outer: true}
+  - {title: Virtual machine vm-1, at: [4, 1, 4, 1]}
+  - {title: Container ct-1, at: [4, 2, 4, 2]}
 nodes:
-  - {id: c, title: Client, detail: [vm-1.host1.example.org], at: [1, 1]}
-  - {id: h, title: pawaanpu-hostd, detail: [Selects the guest, from its name], at: [2, 1], main: true}
-  - {id: vm, title: Guest vm-1, detail: [vsock], at: [3, 1]}
-  - {id: ct, title: Container ct-1, detail: [Unix sockets], at: [3, 2]}
+  - {id: c, title: Client, detail: ["TLS to vm-1 or ct-1", ".host1.example.org"], at: [1, 1]}
+  - {id: h, title: pawaanpu-hostd, detail: ["Selects the guest", from its name], at: [2, 1], main: true}
+  - {id: v, title: vsock, detail: [CID 105], at: [3, 1]}
+  - {id: s, title: Unix sockets, detail: ["In /srv/pawaanpu/ct-1,", shared with the container], at: [3, 2]}
+  - {id: dv, title: mottainai-pawaanpu, detail: [Listens on vsock], at: [4, 1]}
+  - {id: dc, title: mottainai-pawaanpu, detail: [Listens on the sockets], at: [4, 2]}
 edges:
-  - {from: c, to: h, text: TLS}
-  - {from: h, to: vm}
-  - {from: h, to: ct}
+  - {from: c, to: h}
+  - {from: h, to: v}
+  - {from: h, to: s}
+  - {from: v, to: dv}
+  - {from: s, to: dc}
 {{< /modules >}}
+
+**Each guest has its own `mottainai-pawaanpu` inside**, that executes the commands in the guest. Only the way to reach it changes:
+
+| Guest | Where the daemon listens | What `pawaanpu-hostd` opens |
+| --- | --- | --- |
+| `vm-1`, virtual machine | On vsock, in the machine | The CID of the machine |
+| `ct-1`, container | On three Unix sockets, in a directory of the container | The same directory, seen from the host |
+
+So `transport: unix` is the path of the sockets **of the daemon in the container**, not of a daemon of the host nor of Incus or LXD. The client sees no difference: it uses TLS with the name of the guest in both cases.
 
 ```yaml
 public:
@@ -168,12 +183,135 @@ guests:
   - id: vm-1
     endpoint: {transport: vsock, cid: 105}
   - id: ct-1
-    endpoint: {transport: unix, directory: /srv/ct-1/run/mottainai-pawaanpu}
+    # Shared with the container: its daemon creates the sockets here.
+    endpoint: {transport: unix, directory: /srv/pawaanpu/ct-1}
 ```
 
-For containers, share the directory of the sockets and set a TLS profile on the Unix transport or [listener](access.md#one-listener-for-each-integration) of the runtime.
+To prepare the container and its directory, follow [the complete example](#a-container-through-its-sockets).
 
 If a CID is reassigned, the client refuses the wrong guest because its certificate has another name.
+
+### A container through its sockets
+
+Host and containers use the same kernel, so a Unix socket in a directory that both can see connects them without a network. These are the sockets **of the daemon that runs in the container**. The socket of Incus or LXD isn't used and isn't exposed: you need Incus only to share the directory.
+
+{{< sequence "A command in a container without network" >}}
+actors:
+  - {id: c, title: pawaanpuctl, detail: On your computer}
+  - {id: h, title: pawaanpu-hostd, detail: On the host}
+  - {id: s, title: control.sock, detail: Shared directory}
+  - {id: d, title: mottainai-pawaanpu, detail: In the container}
+steps:
+  - {from: c, to: h, text: "TCP 8443, TLS for ct-1.host1.example.org"}
+  - {from: h, to: h, text: "Reads only the name: guest ct-1"}
+  - {from: h, to: s, text: "Opens the file"}
+  - {from: s, to: d, text: "The same bytes, still encrypted"}
+  - {from: d, to: c, text: "Certificate of ct-1, then asks that of alice", reply: true}
+  - {from: c, to: d, text: "Commands and files, in the same TLS"}
+{{< /sequence >}}
+
+`pawaanpuctl` doesn't know that there is a socket: it connects to a TCP address, as for any other runtime. The port decides which file `pawaanpu-hostd` opens:
+
+| Port of the host | File | Used for |
+| --- | --- | --- |
+| `control`, 8443 | `control.sock` | Sessions, workspaces, commands |
+| `data`, 8444 | `data.sock` | Transfers of files |
+| `events`, 8445 | `events.sock` | Output and events |
+
+**1. Share a directory.** On the host, with Incus. With LXD the command is `lxc`:
+
+```console
+$> sudo mkdir -p /srv/pawaanpu/ct-1
+$> incus launch images:alpine/3.23 ct-1
+$> incus config device add ct-1 pawaanpu disk source=/srv/pawaanpu/ct-1 path=/srv/pawaanpu shift=true
+```
+
+With `shift=true` the owner of a file is the same number on the two sides. Without it, root of an unprivileged container is for example the user 1000000 of the host. Don't use a directory in `/run`: the container can cover it at the start with its own.
+
+**2. Create the certificate of the container.** Its name is that used by the clients, `<id>.<domain>`:
+
+```console
+$> pawaanpuctl pki -d pki server ct-1 ct-1.host1.example.org
+```
+
+**3. Configure the daemon in the container.** Install it [as on a host](setup.md), with this listener in addition to the local socket:
+
+```yaml
+agent:
+  name: ct-1
+transports:
+  vsock:
+    enabled: false
+listeners:
+  - name: hostd
+    transport: unix
+    directory: /srv/pawaanpu
+    mode: "0660"
+    owner: "0:247"
+    tls_profile: default-mtls
+    access:
+      allowed: [alice]
+```
+
+- **`owner`**: the group must be that of `pawaanpu-hostd` on the host, here `mottainai-pawaanpu`. Use its number, because the container can have another one for the same name: `getent group mottainai-pawaanpu`.
+- **`tls_profile`** is necessary. Without it a Unix socket doesn't use TLS and recognizes the client from the user of the process, that here is always `pawaanpu-hostd`. With it, `allowed` contains the names of the certificates.
+
+After the restart of the daemon the host sees the sockets:
+
+```console
+$> ls -l /srv/pawaanpu/ct-1
+srw-rw---- 1 root mottainai-pawaanpu 0 control.sock
+srw-rw---- 1 root mottainai-pawaanpu 0 data.sock
+srw-rw---- 1 root mottainai-pawaanpu 0 events.sock
+```
+
+**4. Publish it with `pawaanpu-hostd`**, in `/etc/mottainai-pawaanpu/hostd.yml` of the host:
+
+```yaml
+public:
+  ports: {control: 8443, data: 8444, events: 8445}
+  domain: host1.example.org
+guests:
+  - id: ct-1
+    endpoint: {transport: unix, directory: /srv/pawaanpu/ct-1}
+```
+
+If Incus or LXD accept connections from the network, 8443 is already in use: choose other ports, and give them to the client with `--ports`. `pawaanpu-hostd` needs no privileges. In its log:
+
+```console
+{"level":"INFO","msg":"guest state changed","guest":"ct-1","healthy":true,"error":null}
+```
+
+**5. Use it** from your computer:
+
+```console
+$> pawaanpuctl profile create ct-1 tcp:host1.example.org \
+     --server-name ct-1.host1.example.org \
+     --ca pki/ca.crt --cert pki/alice.crt --key pki/alice.key
+$> pawaanpuctl -p ct-1 run --workspace-from hello -- sh -c 'hostname; id -un; cat f'
+ct-1
+mottainai-pawaanpu
+ciao
+```
+
+**6. Without a network**, it continues to work:
+
+```console
+$> incus config device add ct-1 eth0 none
+$> incus restart ct-1
+$> pawaanpuctl -p ct-1 run --workspace-from hello -- ls /sys/class/net
+lo
+```
+
+If the card was added to the container and doesn't come from a profile, remove it first with `incus config device remove ct-1 eth0`.
+
+From the host itself `pawaanpu-hostd` isn't necessary: use `-e unix-tls:/srv/pawaanpu/ct-1`, with the same certificates and `--server-name`.
+
+| Message | Reason |
+| --- | --- |
+| `error reading server preface: EOF` | `unix:` in place of `unix-tls:` for a socket with a TLS profile |
+| `control.sock: connect: no such file or directory` in the log of `pawaanpu-hostd` | The container is stopped or the daemon isn't started. It connects again when they return. |
+| `connect: permission denied` in the same log | The group of `owner` isn't that of `pawaanpu-hostd` |
 
 ### Find the guests automatically
 
@@ -280,6 +418,17 @@ manage:
 
 The first rule that matches the user and the guest applies. Without a rule, the guest isn't visible.
 
+Each user also has some limits, so that one client can't occupy the host. The defaults are enough for most cases; to change them, add `limits` to `manage`:
+
+| `manage.limits` | Meaning | Default |
+| --- | --- | --- |
+| `body_timeout` | Maximum time to receive the body of a request. Then the answer is `408`. | `10s` |
+| `max_requests` | Requests in progress, without those that wait | `32` |
+| `max_waiting` | Requests that wait for a machine or for the events | `64` |
+| `rate`, `burst` | Requests per second on average, and how many can arrive together | `50`, `100` |
+
+Over the last three the answer is `429`, `RESOURCE_EXHAUSTED`. The actions have no limit of time here: a long script or a slow shutdown continue.
+
 Create the certificate of the host with `pawaanpuctl pki server host1 host1.example.org`. Then use the guests from any computer with a client certificate:
 
 ```console
@@ -374,6 +523,7 @@ manage:
 | `transport` | `vsock` or `tcp` | `vsock` |
 | `network` | `none` or `user`. With `user`, the machine can also reach the networks of the host. | `none` |
 | `boot_timeout` | Maximum time for the start | `2m` |
+| `console_size` | Maximum size in MiB of the output of the serial console on the host. The oldest is removed. | `4` |
 | `args` | Your arguments for QEMU, after the generated ones. `{name}` and `{dir}` are the name of the machine and the directory of its files. | None |
 
 To block the creation and removal of machines, set `enabled` to `false`. `pawaanpu-hostd` then ignores the flavors, doesn't need QEMU, and does only the rest: it forwards the connections and runs the hooks. You can leave the flavors in the file. Without flavors, the effect is the same.
@@ -388,6 +538,8 @@ Good to know:
 - **Owner:** only the person who created a machine can enter it, renew it and destroy it. The owner can [share it](getting-started/vm-flavors.md#8-share-a-machine), so that others can enter. To destroy the machines of others, you need a rule with `destroy`, which `"*"` doesn't include.
 - **Image:** don't set `allowed` in the image of a flavor. Each machine has its own authority, so only its owner has a valid certificate. With `allowed`, an owner who isn't in the list couldn't enter their own machine.
 - **Expiration:** the host removes each machine after its `ttl`, unless the owner renews it. [The four durations](lifetimes.md#the-four-durations-of-a-host) are `ttl`, `max_ttl`, `ca_validity` and `member_validity`.
+- **Members removed:** if the machine can't receive the revocation, the host tries again. With `vms.strict_revocation: true` it also [refuses all the connections](getting-started/vm-flavors.md#if-the-machine-doesnt-confirm) to the machine until then.
+- **Console:** the serial output is in `console.log` and, for the older part, `console.log.1`, in the directory of the machine. A machine can't fill the disk of the host with it.
 - **Restart:** the machines are processes of `pawaanpu-hostd`. When it stops or restarts, the temporary ones are destroyed. The [persistent ones](getting-started/persistent-vms.md) are turned off and start again with it.
 - **Persistent machines:** only the users of a rule with `persistent` can create them, up to `vms.max_persistent` (4) and `vms.max_persistent_per_user` (2). They are in `persistent` under `vms.state_dir`, and each has a complete copy of the image.
 - **Events and drains:** they are saved in `state_dir`, by default `/var/lib/pawaanpu-hostd`. The [events](events.md#follow-the-virtual-machines-of-a-host) take up to `events.max_size` bytes, 8 MiB by default.

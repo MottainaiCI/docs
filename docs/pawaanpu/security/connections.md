@@ -44,7 +44,7 @@ Every solution answers two questions: who proves the identity of the client, and
 
 ## pawaanpu-hostd
 
-- **Pros:** `manage.access` decides who creates and stops which machines, with limits for each user. A user doesn't see the machines of the others. Who is [removed from a shared machine](../getting-started/vm-flavors.md#8-share-a-machine) leaves immediately. The connection arrives encrypted to the machine.
+- **Pros:** `manage.access` decides who creates and stops which machines, with limits for each user. A user doesn't see the machines of the others. Who is [removed from a shared machine](../getting-started/vm-flavors.md#8-share-a-machine) leaves immediately, if the machine answers: for the other case, choose [`strict_revocation`](../getting-started/vm-flavors.md#if-the-machine-doesnt-confirm). The connection arrives encrypted to the machine.
 - **Cons:** on the ports of the machines it only forwards bytes, so it can't recognize the clients: who isn't admitted can still [occupy the connections](../getting-started/gateway-hostd.md#10-close-the-ports). Who controls the host controls the machines, their disks and their keys.
 - **Use it for** machines on request, on a host administered by few people.
 - **Guides:** [Reach virtual machines from another computer](../getting-started/hostd.md), [machines on request](../getting-started/vm-flavors.md), [share a machine](../getting-started/vm-flavors.md#8-share-a-machine).
